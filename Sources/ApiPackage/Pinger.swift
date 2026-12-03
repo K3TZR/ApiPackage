@@ -13,7 +13,7 @@ import SwiftUI
 ///
 /// Generates "ping" messages every `pingInterval` second(s).
 ///
-/// The timer is scheduled on a private dispatch queue and is safely managed within the actor context.
+/// The timer is scheduled on the main queue to match the main-actor isolation of the pinger.
 /// When the Pinger instance is deinitialized, the timer is cancelled and its event handler cleared to prevent any further executions.
 /// This ensures proper cleanup and prevents potential retain cycles or timer leaks.
 ///
@@ -30,8 +30,8 @@ public final class Pinger {
     self.apiModel = apiModel
     self.pingInterval = pingInterval
 
-    // create the timer's dispatch source on the ping queue
-    self.pingTimer = DispatchSource.makeTimerSource(queue: pingQueue)
+    // Create the timer on the main queue to match this class's isolation.
+    self.pingTimer = DispatchSource.makeTimerSource(queue: .main)
 
     // Setup the timer to fire immediately and repeat every pingInterval seconds
     pingTimer.schedule(deadline: DispatchTime.now(), repeating: .seconds(pingInterval), leeway: .milliseconds(100))
@@ -56,7 +56,6 @@ public final class Pinger {
   // MARK: - Properties
   
   private let apiModel: ApiModel
-  private let pingQueue = DispatchQueue(label: "PingQ")
   private let pingTimer: DispatchSourceTimer
   private let pingInterval: Int
 }
