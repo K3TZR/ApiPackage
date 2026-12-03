@@ -14,7 +14,6 @@ let package = Package(
     ],
     
     dependencies: [
-      .package(url: "https://github.com/robbiehanson/CocoaAsyncSocket", from: "7.6.5"),
       .package(url: "https://github.com/auth0/JWTDecode.swift", from: "3.2.0"),
     ],
     
@@ -24,7 +23,6 @@ let package = Package(
       .target( name: "ApiPackage", dependencies: [
         .target(name: "AudioPackage"),
         .product(name: "JWTDecode", package: "JWTDecode.swift"),
-        .product(name: "CocoaAsyncSocket", package: "CocoaAsyncSocket"),
       ]),
 
        // AudioPackage

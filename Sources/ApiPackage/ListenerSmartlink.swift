@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-import CocoaAsyncSocket
+import Network
 import JWTDecode
 
 public struct SmartlinkAuthConfig: Sendable {
@@ -54,10 +54,6 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     _appName = (Bundle.main.infoDictionary?["CFBundleName"] as? String) ?? "ApiPackage"
     _timeout = timeout
     
-    // get a socket & set it's parameters
-    _tcpSocket = GCDAsyncSocket(delegate: self, delegateQueue: _socketQ)
-    _tcpSocket?.isIPv4PreferredOverIPv6 = true
-    _tcpSocket?.isIPv6Enabled = false
   }
   
   // ----------------------------------------------------------------------------
@@ -94,8 +90,9 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     _state = .stopping
     _pingTimer?.cancel()
     _pingTimer = nil
-    //    _tcpSocket?.disconnect()
-    _tcpSocket?.disconnectAfterReadingAndWriting()
+    _tcpSocket?.cancel()
+    _tcpSocket = nil
+    _receiveBuffer.removeAll()
     apiLog(.debug, "Smartlink Listener: STOPPED")
     _state = .disconnected
   }
@@ -139,28 +136,70 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   public func connect(_ tokens: Tokens) -> Bool {
     _currentTokens = tokens
     _state = .connecting
-    // use the ID Token to connect to the Smartlink service
-    guard let socket = _tcpSocket else {
-      apiLog(.error, "Smartlink Listener: Socket not initialized")
-      _state = .disconnected
-      return false
+    _tcpSocket?.cancel()
+    _receiveBuffer.removeAll()
+    guard let port = NWEndpoint.Port(rawValue: kSmartlinkPort) else { return false }
+    let parameters = NWParameters.tls
+    (parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options)?.version = .v4
+    let connection = NWConnection(host: NWEndpoint.Host(kSmartlinkHost), port: port, using: parameters)
+    _tcpSocket = connection
+    connection.stateUpdateHandler = { [weak self, weak connection] state in
+      Task { @MainActor [weak self, weak connection] in
+        guard let self, let connection, self._tcpSocket === connection else { return }
+        switch state {
+        case .ready:
+          self._state = .ready
+          self.startPinging()
+          if let appName = self._appName, let token = self._currentTokens?.idToken {
+            self.sendTlsCommand("application register name=\(appName) platform=\(self.kPlatform) token=\(token)")
+          }
+          self.readData()
+        case .failed(let error):
+          apiLog(.error, "Smartlink Listener: connection failed: \(error)")
+          self.stop()
+        case .cancelled:
+          self._state = .disconnected
+        default:
+          break
+        }
+      }
     }
-    do {
-      try socket.connect(toHost: kSmartlinkHost, onPort: kSmartlinkPort, withTimeout: _timeout)
-      apiLog(.debug, "Smartlink Listener: TCP Socket connection initiated")
-      return true
-      
-    } catch {
-      apiLog(.debug, "Smartlink Listener: TCP Socket connection FAILED")
-      _state = .disconnected
-      return false
+    connection.start(queue: _socketQ)
+    let timeout = _timeout
+    Task { @MainActor [weak self, weak connection] in
+      try? await Task.sleep(for: .seconds(timeout))
+      guard let self, let connection, self._tcpSocket === connection, self._state == .connecting else { return }
+      apiLog(.error, "Smartlink Listener: connection timed out")
+      self.stop()
     }
+    return true
   }
-  
+
   private func readData() {
-    _tcpSocket?.readData(to: GCDAsyncSocket.lfData(), withTimeout: -1, tag: 0)
+    guard let connection = _tcpSocket else { return }
+    connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self, weak connection] data, _, complete, error in
+      Task { @MainActor [weak self, weak connection] in
+        guard let self, let connection, self._tcpSocket === connection else { return }
+        if let data {
+          self._receiveBuffer.append(data)
+          while let end = self._receiveBuffer.firstIndex(of: 10) {
+            let line = self._receiveBuffer.prefix(through: end)
+            if let message = String(data: line, encoding: .ascii) {
+              self.parseVitaPayload(message)
+            }
+            self._receiveBuffer.removeSubrange(...end)
+          }
+        }
+        if complete || error != nil {
+          if let error { apiLog(.error, "Smartlink Listener: receive failed: \(error)") }
+          self.stop()
+        } else {
+          self.readData()
+        }
+      }
+    }
   }
-  
+
   /// Test connection
   /// - Parameter serialNumber:         the serial number of the Radio
   ///
@@ -180,7 +219,9 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     }
     // send the specified command to the SmartLink server using TLS
     let command = cmd + "\n"
-    _tcpSocket?.write(command.data(using: .utf8, allowLossyConversion: false) ?? Data(), withTimeout: timeout, tag: tag)
+    _tcpSocket?.send(content: Data(command.utf8), completion: .contentProcessed { error in
+      if let error { apiLog(.error, "Smartlink Listener: send failed: \(error)") }
+    })
   }
   
   /// Ping the SmartLink server
@@ -193,18 +234,16 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     _pingTimer?.schedule(deadline: .now() + .seconds(10), repeating: .seconds(10))
     
     // set the event handler
-    _pingTimer?.setEventHandler(handler: { [self] in
-      // send another Ping
-      sendTlsCommand("ping from client", timeout: -1)
-    })
+    _pingTimer?.setEventHandler { [weak self] in
+      Task { @MainActor [weak self] in
+        self?.sendTlsCommand("ping from client", timeout: -1)
+      }
+    }
     // start the timer
     _pingTimer?.resume()
     apiLog(.debug, "Smartlink Listener: STARTED pinging")
   }
   
-  private func startTLS(_ tlsSettings: [String : NSObject]) {
-    _tcpSocket?.startTLS(tlsSettings)
-  }
   
   // ----------------------------------------------------------------------------
   // MARK: - Properties
@@ -232,7 +271,8 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   private var _serial: String?
   private var _smartlinkImage: Image?
   private let _socketQ = DispatchQueue(label: "WanListener.socketQ")
-  private var _tcpSocket: GCDAsyncSocket?
+  private var _tcpSocket: NWConnection?
+  private var _receiveBuffer = Data()
   private var _timeout = 0.0                // seconds
   private var _user: String?
   private var _wanHandle: String?
@@ -261,89 +301,6 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   private let kDefaultPicture     = "person.fill"
   private let kClaimPicture       = "picture"
   private let kClaimEmail         = "email"
-}
-
-// ----------------------------------------------------------------------------
-// MARK: - ListenerSmartlink extension - GCDAsyncSocketDelegate
-
-extension ListenerSmartlink: GCDAsyncSocketDelegate {
-  //      All are called on the _socketQ
-  //
-  //      1. A TCP connection is opened to the SmartLink server
-  //      2. A TLS connection is then initiated over the TCP connection
-  //      3. The TLS connection "secures" and is now ready for use
-  //
-  //      If a TLS negotiation fails (invalid certificate, etc) then the socket will immediately close,
-  //      and the socketDidDisconnect:withError: delegate method will be called with an error code.
-  //
-  public nonisolated func socket(_ sock: GCDAsyncSocket,
-                     didConnectToHost host: String,
-                     port: UInt16) {
-//    _host = host
-    apiLog(.debug, "Smartlink Listener: TCP Socket didConnectToHost <\(host):\(port)>")
-    
-    // initiate a secure (TLS) connection to the Smartlink server
-    Task { @MainActor in
-      var tlsSettings = [String : NSObject]()
-      tlsSettings[kCFStreamSSLPeerName as String] = kSmartlinkHost as NSObject
-      startTLS(tlsSettings)
-      apiLog(.debug, "Smartlink Listener: TLS Socket connection initiated")
-      await MainActor.run { _state = .tlsSecuring }
-    }
-  }
-  
-  public nonisolated func socketDidSecure(_ sock: GCDAsyncSocket) {
-    
-    Task {
-      apiLog(.debug, "Smartlink Listener: TLS socketDidSecure")
-      
-      // start pinging SmartLink server
-      await startPinging()
-      
-      if let appName = await _appName, let token = await _currentTokens?.idToken {
-        await sendTlsCommand("application register name=\(appName) platform=\(kPlatform) token=\(token)", timeout: _timeout, tag: 0)
-        apiLog(.debug, "Smartlink Listener: Application registered, name <\(appName)> platform <\(kPlatform)>")
-      } else {
-        apiLog(.error, "Smartlink Listener: Missing appName or idToken during registration")
-      }
-      
-      // start reading
-      await readData()
-
-      apiLog(.info, "Smartlink Listener: STARTED")
-      await MainActor.run { _state = .ready }
-    }
-  }
-  
-  public nonisolated func socket(_ sock: GCDAsyncSocket, didRead data: Data, withTag tag: Int) {
-    // get the bytes that were read
-    if let msg = String(data: data, encoding: .ascii) {
-      // process the message
-      Task { await parseVitaPayload(msg) }
-    }
-    // trigger the next read
-    Task { await readData() }
-  }
-  
-  public nonisolated func socketDidDisconnect(_ sock: GCDAsyncSocket, withError err: Error?) {
-    // Disconnected from the Smartlink server
-    let error = (err == nil ? "" : " with error: " + err!.localizedDescription)
-    if err == nil {
-      apiLog(.debug, "SmartlinkListener: TCP socketDidDisconnect")
-    } else {
-      apiLog(.error, "SmartlinkListener: TCP socketDidDisconnect <\(error)>")
-    }
-    Task { await MainActor.run { _state = .disconnected } }
-//    if err != nil { stop() }
-  }
-  
-  public nonisolated func socket(_ sock: GCDAsyncSocket, shouldTimeoutWriteWithTag tag: Int, elapsed: TimeInterval, bytesDone length: UInt) -> TimeInterval {
-    return 0
-  }
-  
-  public nonisolated func socket(_ sock: GCDAsyncSocket, shouldTimeoutReadWithTag tag: Int, elapsed: TimeInterval, bytesDone length: UInt) -> TimeInterval {
-    return 30.0
-  }
 }
 
 // ----------------------------------------------------------------------------
@@ -737,8 +694,8 @@ extension ListenerSmartlink {
       packet.publicTlsPort = publicTlsPortToUse
       packet.publicUdpPort = publicUdpPortToUse
       
-      if let localAddr = _tcpSocket?.localHost {
-        packet.localInterfaceIP = localAddr
+      if case let .hostPort(host, _) = _tcpSocket?.currentPath?.localEndpoint {
+        packet.localInterfaceIP = "\(host)"
       }
       
       // Process the packet

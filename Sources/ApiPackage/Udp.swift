@@ -5,7 +5,6 @@
 //  Created by Douglas Adams on 8/15/15.
 //
 
-import CocoaAsyncSocket
 import Foundation
 
 ///  UDP Stream Class implementation
@@ -42,12 +41,7 @@ public final class Udp: NSObject {
     stopPacketDelivery()
     _socket?.close()
     let (packets, continuation) = AsyncStream<Vita>.makeStream(bufferingPolicy: .bufferingNewest(256))
-    let socketDelegate = UdpSocketDelegate(continuation: continuation)
-    _socketDelegate = socketDelegate
     _packetContinuation = continuation
-    _socket = GCDAsyncUdpSocket(delegate: socketDelegate, delegateQueue: _receiveQ)
-    _socket.setIPv4Enabled(true)
-    _socket.setIPv6Enabled(false)
     let delegate = _delegate
     _packetTask = Task { @MainActor [weak delegate] in
       for await packet in packets {
@@ -79,7 +73,7 @@ public final class Udp: NSObject {
     // Find a UDP port, scan from the default Port Number up looking for an available port
     for _ in 0..<tries {
       do {
-        try _socket.bind(toPort: portToUse)
+        _socket = try DatagramSocket(port: portToUse, queue: _receiveQ)
         success = true
         
       } catch {
@@ -106,20 +100,18 @@ public final class Udp: NSObject {
       
     } else {
       stopPacketDelivery()
-      _socket.close()
+      _socket?.close()
       throw ApiError.udpBind
     }
   }
   
   /// Begin receiving UDP data
   public func beginReceiving() {
-    do {
-      // Begin receiving
-      try _socket.beginReceiving()
-      
-    } catch let error {
-      // read error
-      _statusStream( UdpStatus( .readError, receivePort: _receivePort, sendPort: sendPort, error: error ))
+    guard let continuation = _packetContinuation else { return }
+    _socket?.receive { data, _ in
+      if let vita = Vita.decode(from: data) {
+        continuation.yield(vita)
+      }
     }
   }
   
@@ -138,7 +130,11 @@ public final class Udp: NSObject {
   /// - Parameters:
   ///   - data: data to send encoded as a Data
   public func send(_ data: Data) {
-    _socket?.send(data, toHost: sendIp, port: sendPort, withTimeout: -1, tag: 0)
+    do {
+      try _socket?.send(data, host: sendIp, port: sendPort)
+    } catch {
+      apiLog(.error, "Udp: send failed: \(error)")
+    }
   }
   
   /// Send a command String (as Data) to the Radio using UDP on the current ip & port
@@ -159,7 +155,6 @@ public final class Udp: NSObject {
   private var _statusStream: (UdpStatus) -> Void = { _ in }
   
   private var _delegate: StreamProcessor?
-  private var _socketDelegate: UdpSocketDelegate?
   private var _packetContinuation: AsyncStream<Vita>.Continuation?
   private var _packetTask: Task<Void, Never>?
 
@@ -173,25 +168,9 @@ public final class Udp: NSObject {
   private var _receivePort: UInt16 = 0
 //  private let _receiveQ = DispatchQueue(label: "UdpStream.ReceiveQ", qos: .userInteractive)
   private let _receiveQ = DispatchQueue(label: "UdpStream.ReceiveQ")
-  private var _socket: GCDAsyncUdpSocket!
+  private var _socket: DatagramSocket?
 
   private let kMaxBindAttempts = 20
-}
-
-// The socket invokes this delegate on its serial receive queue. AsyncStream's
-// continuation is safe to yield from that queue and preserves its packet order.
-private final class UdpSocketDelegate: NSObject, GCDAsyncUdpSocketDelegate {
-  private let continuation: AsyncStream<Vita>.Continuation
-
-  init(continuation: AsyncStream<Vita>.Continuation) {
-    self.continuation = continuation
-  }
-
-  func udpSocket(_ sock: GCDAsyncUdpSocket, didReceive data: Data, fromAddress address: Data, withFilterContext filterContext: Any?) {
-    if let vita = Vita.decode(from: data) {
-      continuation.yield(vita)
-    }
-  }
 }
 
 // ----------------------------------------------------------------------------

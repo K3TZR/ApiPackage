@@ -9,108 +9,36 @@
 //
 
 import Foundation
-import CocoaAsyncSocket
 
-private final class ListenerLocalSocketDelegate: NSObject, GCDAsyncUdpSocketDelegate {
-    weak var actor: ListenerLocalActor?
-    /// Initializes the delegate with an optional actor. The actor can be nil at initialization and assigned later.
-    init(actor: ListenerLocalActor?) {
-        self.actor = actor
-    }
-    func udpSocket(_ sock: GCDAsyncUdpSocket,
-                  didReceive data: Data,
-                  fromAddress address: Data,
-                  withFilterContext filterContext: Any?) {
-        let actor = actor
-        Task { await actor?.didReceive(data: data, address: address) }
-    }
-    func udpSocket(_ sock: GCDAsyncUdpSocket, didCloseWithError error: Error?) {
-        let actor = actor
-        Task { await actor?.didCloseWithError(error: error) }
-    }
-}
-
-/// An actor to encapsulate UDP socket management for local listener.
-/// Handles socket creation, binding, receiving, and stopping.
-/// Designed to work with ListenerLocal to offload socket operations safely.
-actor ListenerLocalActor: NSObject {
-  
+/// Owns the socket used for local discovery broadcasts.
+actor ListenerLocalActor {
   private let udpQueue = DispatchQueue(label: "ListenerLocal.udpQ")
-  private var udpSocket: GCDAsyncUdpSocket?
-  private let delegate: ListenerLocalSocketDelegate
-  
-  /// A closure to be called on data reception.
-  /// This closure runs on the MainActor.
-  var onReceiveData: (@MainActor @Sendable (Data, Data) -> Void)?
-  
-  /// Initializes the UDP socket and configures it.
-  override init() {
-    self.delegate = ListenerLocalSocketDelegate(actor: nil)
-    super.init()
-    self.delegate.actor = self
-  }
-  
-  /// Binds the UDP socket to the specified port and begins receiving.
-  /// - Parameter port: The port number to bind the socket to.
-  /// - Throws: Errors thrown during binding or receiving.
+  private var udpSocket: DatagramSocket?
+  private var onReceiveData: (@MainActor @Sendable (Data, Data) -> Void)?
+
   func start(port: Int) throws {
-    udpSocket = GCDAsyncUdpSocket(delegate: delegate, delegateQueue: udpQueue)
-    guard let udpSocket else {
-      throw NSError(domain: "ListenerLocalActor", code: 0, userInfo: [NSLocalizedDescriptionKey: "Socket not initialized"])
+    guard let port = UInt16(exactly: port) else { throw POSIXError(.EINVAL) }
+    let socket = try DatagramSocket(port: port, reusePort: true, queue: udpQueue)
+    udpSocket?.close()
+    udpSocket = socket
+    socket.receive { [weak self] data, address in
+      Task { await self?.didReceive(data: data, address: address) }
     }
-    udpSocket.setPreferIPv4()
-    udpSocket.setIPv6Enabled(false)
-    do {
-      try udpSocket.enableReusePort(true)
-      apiLog(.debug, "Local Listener: socket REUSE enabled")
-    } catch let error as NSError {
-      apiLog(.error, "Local Listener: socket REUSE, error <\(error.localizedDescription)> code <\(error.code)>")
-    }
-    do {
-      try udpSocket.bind(toPort: UInt16(port))
-      apiLog(.debug, "Local Listener: socket bound to port <\(port)>")
-    } catch let error as NSError {
-      apiLog(.error, "Local Listener: Error binding to port <\(port)> <\(error.localizedDescription)> code <\(error.code)>")
-      throw error
-    }
-    do {
-      try udpSocket.beginReceiving()
-      apiLog(.debug, "Local Listener: socket OPENED")
-    } catch let error as NSError {
-      apiLog(.error, "Local Listener: Error starting to receive <\(error.localizedDescription)> code <\(error.code)>")
-      throw error
-    }
+    apiLog(.debug, "Local Listener: socket bound to port <\(port)>")
   }
-  
-  /// Stops the UDP socket by closing it and clearing the reference.
+
   func stop() {
     udpSocket?.close()
     udpSocket = nil
     apiLog(.debug, "Local Listener: socket CLOSED")
   }
-  
-  // MARK: - Nonisolated delegate callbacks
-  
-  func didReceive(data: Data, address: Data) {
-    Task { [weak self] in
-      guard let self else { return }
-      await self.onReceiveData?(data, address)
-    }
+
+  private func didReceive(data: Data, address: Data) async {
+    await onReceiveData?(data, address)
   }
-  
-  func didCloseWithError(error: Error?) {
-    Task { [weak self] in
-      guard self != nil else { return }
-      if let error = error {
-        apiLog(.error, "Local Listener: UDP socket closed with error: \(error.localizedDescription)")
-      } else {
-        apiLog(.debug, "Local Listener: UDP socket closed gracefully.")
-      }
-    }
-  }
-  
-  func setOnReceiveData(_ closure: (@MainActor @Sendable (Data, Data) -> Void)?) async {
-    self.onReceiveData = closure
+
+  func setOnReceiveData(_ closure: (@MainActor @Sendable (Data, Data) -> Void)?) {
+    onReceiveData = closure
   }
 }
 
