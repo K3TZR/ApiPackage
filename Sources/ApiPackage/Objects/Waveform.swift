@@ -7,6 +7,10 @@
 
 import Foundation
 
+/// Observable waveform installation-list state.
+///
+/// Status parsing stores the reported list as text. The uninstall helper
+/// constructs a command string without sending it.
 @MainActor
 @Observable
 public final class Waveform {
@@ -22,6 +26,7 @@ public final class Waveform {
    "waveform uninstall " + waveform_name
    */
 
+  /// Builds an uninstall command for the given waveform name.
   public static func uninstall(name: String) -> String {
     "waveform uninstall \(name)"
   }
@@ -31,6 +36,10 @@ public final class Waveform {
   
   /// Parse a Waveform status message
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized waveform status properties.
+  ///
+  /// The `installed_list` value replaces the stored list. Unknown keys are
+  /// logged and skipped; the first parse call logs initialization.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -57,6 +66,7 @@ public final class Waveform {
   // ----------------------------------------------------------------------------
   // MARK: - Properties
 
+  /// Installed waveform list exactly as received in status text.
   public var list = ""
   
   public enum Property: String {

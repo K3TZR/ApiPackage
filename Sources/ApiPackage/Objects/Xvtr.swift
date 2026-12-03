@@ -7,12 +7,18 @@
 
 import Foundation
 
+/// Observable state for a transverter configuration reported by the radio.
+///
+/// Status messages update this main-actor model. The status handler manages
+/// the corresponding API model collection; command helpers, where present,
+/// return protocol strings without sending them.
 @MainActor
 @Observable
 public final class Xvtr {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a Xvtr with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
@@ -33,12 +39,15 @@ public final class Xvtr {
    xvtr set " + _index + " rx_gain=" + StringHelper.DoubleToString(_rxGain, "f2")
    xvtr set " + _index + " rx_only=" + Convert.ToByte(_rxOnly)
    */
+  /// Builds a `xvtr create` protocol command; it does not send it.
   public static func add() -> String {
     "xvtr create"
   }
+  /// Builds a `xvtr remove` protocol command; it does not send it.
   public static func remove(id: UInt32) -> String {
     "xvtr remove \(id.hex)"
   }
+  /// Builds a `xvtr set` protocol command; it does not send it.
   public static func set(id: UInt32, property: Property, value: String) -> String {
     "xvtr set \(id.hex) \(property.rawValue)=\(value)"
   }
@@ -46,6 +55,17 @@ public final class Xvtr {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Creates, updates, or removes the corresponding model collection entry.
+  ///
+  /// The first key provides the decimal numeric ID. When `inUse` is true the
+  /// handler finds or creates an entry and parses the remaining properties;
+  /// otherwise it removes a matching entry. 
+  /// The input must be nonempty: the first element is indexed without a check.
+  ///
+  /// - Parameters:
+  ///   - apiModel: Model owning the collection.
+  ///   - properties: Status pairs beginning with the object ID.
+  ///   - inUse: Whether to create/update rather than remove the entry.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
     // get the id
     if let id = UInt32(properties[0].key, radix: 10) {
@@ -103,6 +123,9 @@ public final class Xvtr {
   
   /// Parse Xvtr key/value pairs
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized status properties and logs unknown keys.
+  ///
+  /// - Parameter properties: Radio-supplied property key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -166,6 +189,7 @@ public final class Xvtr {
   public private(set) var rxGain = 0
   public private(set) var rxOnly = false
   
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case create
     case ifFrequency    = "if_freq"

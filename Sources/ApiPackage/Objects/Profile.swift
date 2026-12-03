@@ -8,6 +8,10 @@
 
 import Foundation
 
+/// Observable current selection and available names for a radio profile type.
+///
+/// The main-actor status handler manages the model's profile collection.
+/// Profile type and property name are encoded together in the first status key.
 @MainActor
 @Observable
 public final class Profile {
@@ -47,6 +51,11 @@ public final class Profile {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Creates, updates, or removes a profile entry from the API model.
+  ///
+  /// The first key must contain two space-separated components; the first is
+  /// the profile ID. Invalid formatting is logged. The input must be nonempty
+  /// because the first element is indexed without a bounds check.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
     let components = properties[0].key.components(separatedBy: " ")
     
@@ -108,8 +117,14 @@ public final class Profile {
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
   
-  /// Parse Profile key/value pairs
-  /// - Parameter statusMessage:       String
+  /// Parses the profile's current selection or caret-separated list.
+  ///
+  /// The first key identifies the profile and property; the second key holds
+  /// the value when present. Missing values clear the selected field. The
+  /// input must be nonempty; the unknown-property logging path also accesses
+  /// a second element without checking its presence.
+  ///
+  /// - Parameter properties: Parsed profile status pairs.
   public func parse(_ properties: KeyValuesArray) {
     let components = properties[0].key.components(separatedBy: " ")
     
@@ -153,9 +168,12 @@ public final class Profile {
   // ----------------------------------------------------------------------------
   // MARK: - Properties
 
+  /// Profile type identifier.
   public let id: String
   
+  /// Current selection reported for this profile type.
   public var current: String = ""
+  /// Available profile names parsed from the reported list.
   public var list = [String]()
   
   public enum Property: String {

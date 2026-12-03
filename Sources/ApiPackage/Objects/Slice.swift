@@ -7,12 +7,17 @@
 
 import Foundation
 
+/// Observable state for a radio slice receiver reported by the radio.
+///
+/// Status messages update this main-actor model. Static command helpers
+/// construct protocol text and do not themselves send commands.
 @MainActor
 @Observable
 public final class Slice: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a Slice with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
     // set filterLow & filterHigh to default values
@@ -85,9 +90,13 @@ public final class Slice: Identifiable {
     if usePersistence     { cmd += " load_from=PERSISTENCE" }
     return cmd
   }
+  /// Builds a `slice remove` protocol command; it does not send it.
   public static func remove(id: UInt32) -> String {
     "slice remove \(id)"
   }
+  /// Constructs the current set-command string.
+  ///
+  /// The implementation currently uses the `tnf set` command prefix.
   public static func set(id: UInt32, property: Property, value: String) -> String {
     "tnf set \(id) \(property.rawValue)=\(value)"
   }
@@ -95,6 +104,12 @@ public final class Slice: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Creates, updates, or removes the matching object in the API model.
+  ///
+  /// The first key is parsed as a decimal object ID. When `inUse` is true,
+  /// remaining properties are applied to an existing or new object; otherwise
+  /// the matching object is removed. An invalid ID is ignored. The input must
+  /// be nonempty because the first element is accessed without a bounds check.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
     
     // get the id
@@ -153,6 +168,9 @@ public final class Slice: Identifiable {
   
   /// Parse key/value pairs
   /// - Parameter properties: a KeyValuesArray
+  /// Applies recognized radio status properties, logging unknown keys.
+  ///
+  /// - Parameter properties: Status key/value pairs for this object.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -494,6 +512,7 @@ public final class Slice: Identifiable {
     //    case fdv
   }
   
+  /// Status property names and their wire-protocol keys.
   public enum Property: String, Equatable {
     case active
     case agcMode                    = "agc_mode"

@@ -8,12 +8,18 @@
 
 import Foundation
 
+/// Observable state for a radio USB cable and its configuration reported by the radio.
+///
+/// Status messages update this main-actor model. The status handler manages
+/// the corresponding API model collection; command helpers, where present,
+/// return protocol strings without sending them.
 @MainActor
 @Observable
 public final class UsbCable {
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a UsbCable with the supplied identifier and default state.
   public init(_ id: String) {
     self.id = id
   }
@@ -74,6 +80,17 @@ public final class UsbCable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Creates, updates, or removes the corresponding model collection entry.
+  ///
+  /// The first key provides the string ID. When `inUse` is true the
+  /// handler finds or creates an entry and parses the remaining properties;
+  /// otherwise it removes a matching entry. 
+  /// The input must be nonempty: the first element is indexed without a check.
+  ///
+  /// - Parameters:
+  ///   - apiModel: Model owning the collection.
+  ///   - properties: Status pairs beginning with the object ID.
+  ///   - inUse: Whether to create/update rather than remove the entry.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
     
     // get the id
@@ -128,6 +145,7 @@ public final class UsbCable {
 
   // TODO: - incomplete
   
+  /// Builds a `usb_cable set` protocol command; it does not send it.
   public static func set(id: String, property: Property, value: String) -> String {
     "usb_cable set \(id) \(property.rawValue)=\(value)"
   }
@@ -137,6 +155,9 @@ public final class UsbCable {
   
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized status properties and logs unknown keys.
+  ///
+  /// - Parameter properties: Radio-supplied property key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
     // is the Status for a cable of this type?
 //    if cableType.rawValue == properties[0].value {
@@ -229,6 +250,7 @@ public final class UsbCable {
 //    case ldpa
 //  }
   
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case autoReport  = "auto_report"
     case band

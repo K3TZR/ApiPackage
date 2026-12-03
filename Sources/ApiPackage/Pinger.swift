@@ -9,23 +9,30 @@
 import Foundation
 import SwiftUI
 
-/// Pinger implementation
+/// Periodically schedules TCP keepalive pings through an API model.
 ///
-/// Generates "ping" messages every `pingInterval` second(s).
+/// Creating a pinger starts a dispatch timer on the main queue. Its first
+/// deadline is immediate; subsequent deadlines use the configured interval,
+/// with 100 milliseconds of timer leeway. Each timer event schedules a task
+/// that calls ``ApiModel/sendTcp(_:diagnostic:replyHandler:)`` with
+/// `"ping"`. Sending and reply handling follow the API model's behavior; this
+/// type does not itself await a reply or measure latency.
 ///
-/// The timer is scheduled on the main queue to match the main-actor isolation of the pinger.
-/// When the Pinger instance is deinitialized, the timer is cancelled and its event handler cleared to prevent any further executions.
-/// This ensures proper cleanup and prevents potential retain cycles or timer leaks.
-///
+/// The pinger is main-actor isolated and retains its API model. The timer
+/// handler captures the pinger weakly, and deinitialization clears the handler
+/// and cancels the timer. A task already created by a timer event may still
+/// complete after cancellation; that task retains the pinger while it runs.
 @MainActor
 public final class Pinger {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
-  /// Creates a new Pinger instance
+  /// Creates and immediately starts a repeating ping timer.
+  ///
   /// - Parameters:
-  ///   - pingInterval: The interval in seconds between each "ping" message (default 1)
-  ///   - apiModel: The ApiModel instance used to send "ping" messages
+  ///   - pingInterval: Repeating timer interval in seconds, passed to Dispatch
+  ///     unchanged. The default is one second.
+  ///   - apiModel: Model through which each `ping` command is scheduled.
   public init(pingInterval: Int = 1, _ apiModel: ApiModel) {
     self.apiModel = apiModel
     self.pingInterval = pingInterval
@@ -46,6 +53,7 @@ public final class Pinger {
     pingTimer.resume()
   }
 
+  /// Clears the timer handler and cancels the timer when the pinger is released.
   deinit {
     // Cancel the timer and clear the event handler to prevent any further events and potential retain cycles
     pingTimer.setEventHandler {}
@@ -55,8 +63,11 @@ public final class Pinger {
   // ----------------------------------------------------------------------------
   // MARK: - Properties
   
+  /// Model used to schedule each TCP ping.
   private let apiModel: ApiModel
+  /// Repeating timer whose handler runs on the main queue.
   private let pingTimer: DispatchSourceTimer
+  /// Interval supplied at initialization, in seconds.
   private let pingInterval: Int
 }
 

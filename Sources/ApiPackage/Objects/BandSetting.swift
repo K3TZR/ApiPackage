@@ -8,12 +8,18 @@
 
 import Foundation
 
+/// Observable state for band-specific transmit and interlock settings reported by the radio.
+///
+/// Status messages update this main-actor model. The status handler manages
+/// the corresponding API model collection; command helpers, where present,
+/// return protocol strings without sending them.
 @MainActor
 @Observable
 public final class BandSetting: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a BandSetting with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
@@ -21,6 +27,17 @@ public final class BandSetting: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Creates, updates, or removes the corresponding model collection entry.
+  ///
+  /// The first key provides the decimal numeric ID. When `inUse` is true the
+  /// handler finds or creates an entry and parses the remaining properties;
+  /// otherwise it removes a matching entry. 
+  /// The input must be nonempty: the first element is indexed without a check.
+  ///
+  /// - Parameters:
+  ///   - apiModel: Model owning the collection.
+  ///   - properties: Status pairs beginning with the object ID.
+  ///   - inUse: Whether to create/update rather than remove the entry.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
     // get the id
     if let id = properties[0].key.objectId {
@@ -57,6 +74,9 @@ public final class BandSetting: Identifiable {
   
   /// Parse BandSetting key/value pairs
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized status properties and logs unknown keys.
+  ///
+  /// - Parameter properties: Radio-supplied property key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -117,6 +137,7 @@ public final class BandSetting: Identifiable {
   public var tx2Enabled: Bool = false
   public var tx3Enabled: Bool  = false
   
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     // transmit
     case hwAlcEnabled       = "hwalc_enabled" //

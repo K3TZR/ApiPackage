@@ -8,6 +8,10 @@
 
 import Foundation
 
+/// Observable transmit-interlock configuration and status.
+///
+/// Radio status updates populate the fields on the main actor. The static
+/// `set` helper constructs command text but does not send it.
 @MainActor
 @Observable
 public final class Interlock {
@@ -36,6 +40,7 @@ public final class Interlock {
    "interlock tx3_delay=" + _tx3Delay
    */
 
+  /// Builds an interlock command. The supplied ID is currently unused.
   public static func set(id: Int, property: Property, value: String) -> String {
     "interlock \(property.rawValue)=\(value)"
   }
@@ -45,6 +50,10 @@ public final class Interlock {
   
   /// Parse status message
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies interlock status key/value pairs.
+  ///
+  /// Unknown keys are logged and skipped. Numeric conversion failures become
+  /// zero; the first parse call logs initialization.
   public func parse(_ properties: KeyValuesArray) {
     // NO, process each key/value pair, <key=value>
     for property in properties {
@@ -121,6 +130,7 @@ public final class Interlock {
   public var tx3Enabled = false
   public var tx3Delay = 0
 
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case accTxEnabled       = "acc_tx_enabled"
     case accTxDelay         = "acc_tx_delay"

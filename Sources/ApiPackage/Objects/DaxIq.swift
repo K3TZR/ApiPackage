@@ -13,12 +13,17 @@ import Foundation
 //      processing of a UDP stream of IQ data from the Radio to the client. DaxIq
 //      objects are added / removed by TCP messages. They are collected
 //      in the apiModel.daxIqs collection.
+/// Observable DAX IQ stream metadata reported by the radio.
+///
+/// Status and property updates are handled on the main actor. Static command
+/// helpers construct protocol text without sending it.
 @MainActor
 @Observable
 public final class DaxIq {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a DaxIq with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
@@ -26,6 +31,15 @@ public final class DaxIq {
   // ----------------------------------------------------------------------------
   // MARK: - Public static status method
   
+  /// Applies stream status to the API model.
+  ///
+  /// The status handler finds or creates an entry in the model's DAX IQ collection using the first hexadecimal stream ID, then parses the remaining fields.
+  /// An invalid ID is ignored. The input must be nonempty because the first
+  /// element is accessed without a bounds check.
+  ///
+  /// - Parameters:
+  ///   - apiModel: Model that owns the stream state.
+  ///   - properties: Nonempty stream status pairs beginning with the stream ID.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray) {
     // get the id
     if let id = properties[0].key.streamId {
@@ -57,6 +71,10 @@ public final class DaxIq {
   
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized stream properties, logging and skipping unknown keys.
+  /// The first parse with a nonzero client handle logs initialization.
+  ///
+  /// - Parameter properties: Stream property key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -110,6 +128,7 @@ public final class DaxIq {
   public var pan: UInt32 = 0
   public var rate = 0
   
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case channel        = "daxiq_channel"
     case clientHandle   = "client_handle"
@@ -133,9 +152,11 @@ public final class DaxIq {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
   
+  /// Builds a `stream create type=dax_iq channel=` protocol command; it does not send it.
   public static func create(_ channel: Int) -> String {
     "stream create type=dax_iq channel=\(channel)"
   }
+  /// Builds a `stream remove` protocol command; it does not send it.
   public static func remove(_ id: UInt32) -> String {
     "stream remove \(id.hex)"
   }

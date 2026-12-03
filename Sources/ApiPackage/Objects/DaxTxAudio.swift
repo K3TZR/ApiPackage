@@ -13,12 +13,17 @@ import Foundation
 //      creates a DaxTxAudio instance to be used by a Client to support the
 //      processing of a UDP stream of Tx Audio from the client to the Radio. The DaxTxAudio
 //      is added / removed by TCP messages.
+/// Observable DAX transmit audio stream metadata reported by the radio.
+///
+/// Status and property updates are handled on the main actor. Static command
+/// helpers construct protocol text without sending it.
 @MainActor
 @Observable
 public final class DaxTxAudio {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a DaxTxAudio with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
@@ -26,6 +31,15 @@ public final class DaxTxAudio {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Applies stream status to the API model.
+  ///
+  /// The status handler finds or creates an entry in the model's transmit-audio collection using the first hexadecimal stream ID, then parses the remaining fields.
+  /// An invalid ID is ignored. The input must be nonempty because the first
+  /// element is accessed without a bounds check.
+  ///
+  /// - Parameters:
+  ///   - apiModel: Model that owns the stream state.
+  ///   - properties: Nonempty stream status pairs beginning with the stream ID.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray) {
     
     // get the id
@@ -58,6 +72,10 @@ public final class DaxTxAudio {
   
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized stream properties, logging and skipping unknown keys.
+  /// The first parse with a nonzero client handle logs initialization.
+  ///
+  /// - Parameter properties: Stream property key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -103,6 +121,10 @@ public final class DaxTxAudio {
   public var clientHandle: UInt32 = 0
   public var ip = ""
   public var isTransmitChannel = false
+  /// Transmit gain used to calculate `txGainScalar` on a value change.
+  ///
+  /// Zero produces a zero scalar; other values are mapped using a -10 to
+  /// +10 dB formula. The implementation does not clamp the supplied value.
   public var txGain = 0 {
     didSet { if txGain != oldValue {
       if txGain == 0 {
@@ -114,8 +136,10 @@ public final class DaxTxAudio {
       let db:Float = db_min + (Float(txGain) / 100.0) * (db_max - db_min)
       txGainScalar = pow(10.0, db / 20.0)
     }}}
+  /// Scalar calculated by the transmit-gain observer.
   public var txGainScalar: Float = 0
     
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case clientHandle      = "client_handle"
     case ip
@@ -133,9 +157,11 @@ public final class DaxTxAudio {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
   
+  /// Builds a `stream create type=dax_tx compression=` protocol command; it does not send it.
   public static func create(compression: String) -> String {
     "stream create type=dax_tx compression=\(compression)"
   }
+  /// Builds a `stream remove` protocol command; it does not send it.
   public static func remove(_ id: UInt32) -> String {
     "stream remove \(id.hex)"
   }

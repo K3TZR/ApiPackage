@@ -12,12 +12,17 @@ import Foundation
 //      processing of a UDP stream of Rx Audio from the Radio to the client. The RemoteRxAudio
 //      is added / removed by TCP messages.
 
+/// Observable remote receive-audio stream metadata reported by the radio.
+///
+/// Status and property updates are handled on the main actor. Static command
+/// helpers construct protocol text without sending it.
 @MainActor
 @Observable
 public final class RemoteRxAudio: Identifiable {
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a RemoteRxAudio with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
@@ -25,6 +30,15 @@ public final class RemoteRxAudio: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Applies stream status to the API model.
+  ///
+  /// The status handler creates the model's single remote receive stream when absent and parses properties after the first two fields. An existing stream is reused.
+  /// An invalid ID is ignored. The input must be nonempty because the first
+  /// element is accessed without a bounds check.
+  ///
+  /// - Parameters:
+  ///   - apiModel: Model that owns the stream state.
+  ///   - properties: Nonempty stream status pairs beginning with the stream ID.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray) {
     // get the id
     if let id = properties[0].key.streamId {
@@ -40,6 +54,10 @@ public final class RemoteRxAudio: Identifiable {
   
   ///  Parse RemoteRxAudio key/value pairs
   /// - Parameter properties: a KeyValuesArray
+  /// Applies recognized stream properties, logging and skipping unknown keys.
+  /// The first parse with a nonzero client handle logs initialization.
+  ///
+  /// - Parameter properties: Stream property key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair
     for property in properties {
@@ -89,6 +107,7 @@ public final class RemoteRxAudio: Identifiable {
     case none
   }
   
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case clientHandle = "client_handle"
     case compression
@@ -106,9 +125,11 @@ public final class RemoteRxAudio: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
   
+  /// Builds a `stream create type=` protocol command; it does not send it.
   public static func create(compressed: Bool) -> String {
     "stream create type=\(StreamType.remoteRxAudioStream.rawValue) compression=\(compressed ? Compression.opus.rawValue : Compression.none.rawValue)"
   }
+  /// Builds a `stream remove` protocol command; it does not send it.
   public static func remove(_ id: UInt32) -> String {
     "stream remove \(id.hex)"
   }

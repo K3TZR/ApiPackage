@@ -8,12 +8,25 @@
 
 import Foundation
 
+/// Observable state for an amplifier reported by a radio.
+///
+/// The model is main-actor isolated and identified by the numeric amplifier
+/// ID supplied in status messages. ``status(_:_:_:)`` creates, updates, or
+/// removes instances in an ``ApiModel``; ``parse(_:)`` applies their
+/// property updates.
+///
+/// The public fields are mutable local state. Assigning one directly does not
+/// send a command to the radio. In particular, changing ``ant`` directly
+/// does not rebuild ``antennaDict``; parsing an `ant` status does.
 @MainActor
 @Observable
 public final class Amplifier: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
+  /// Creates an amplifier with an ID and default property values.
+  ///
+  /// - Parameter id: Numeric amplifier identifier.
   public init(_ id: UInt32) {
     self.id = id
   }
@@ -21,6 +34,20 @@ public final class Amplifier: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Applies an amplifier status to the model's amplifier collection.
+  ///
+  /// The first property key must contain a decimal `UInt32` amplifier ID.
+  /// When `inUse` is true, the matching amplifier is created if needed and
+  /// the remaining properties are parsed. When false, the matching amplifier
+  /// is removed; a missing entry is logged. An unparseable ID is ignored.
+  ///
+  /// - Parameters:
+  ///   - apiModel: Model whose amplifier collection is updated.
+  ///   - properties: Nonempty status pairs, beginning with the amplifier ID.
+  ///   - inUse: Whether to create or update the amplifier rather than remove it.
+  ///
+  /// - Important: The implementation indexes the first element without a
+  ///   bounds check; callers must supply at least one property.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
 
     // get the id
@@ -56,8 +83,14 @@ public final class Amplifier: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
   
-  /// Parse Tnf key/value pairs
-  /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized amplifier property updates.
+  ///
+  /// Unknown keys produce property warnings and are skipped. An `ant` update
+  /// also rebuilds ``antennaDict``. Invalid handle or port values become
+  /// zero. The first call marks the instance initialized and logs its
+  /// addition, even if no recognized properties were supplied.
+  ///
+  /// - Parameter properties: Amplifier property key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -75,10 +108,11 @@ public final class Amplifier: Identifiable {
     }
   }
   
-  /// Apply a single property value
+  /// Converts and stores a recognized status property.
+  ///
   /// - Parameters:
-  ///   - property: Property enum value
-  ///   - value: String to apply
+  ///   - property: Recognized amplifier property key.
+  ///   - value: Text supplied for that property.
   private func apply(property: Amplifier.Property, value: String) {
     switch property {
 
@@ -95,8 +129,13 @@ public final class Amplifier: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Private Helper methods
   
-  /// Parse a list of antenna pairs
-  /// - Parameter settings:     the list
+  /// Parses comma-separated `key:value` antenna mappings.
+  ///
+  /// Entries without exactly two nonempty colon-separated components are
+  /// skipped. Later entries with the same key replace earlier ones.
+  ///
+  /// - Parameter settings: Raw antenna mapping text.
+  /// - Returns: Parsed mappings keyed by the first component.
   private func antennaSettings(_ settings: String) -> [String:String] {
     var antDict = [String:String]()
     
@@ -115,30 +154,48 @@ public final class Amplifier: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Properties
   
+  /// Numeric amplifier identifier.
   public let id: UInt32
 
+  /// Raw comma-separated antenna mapping text most recently parsed.
   public var ant: String = ""
+  /// Parsed antenna mappings, rebuilt when an `ant` status is parsed.
   public var antennaDict = [String:String]()
+  /// Amplifier handle parsed from hexadecimal status text.
   public var handle: UInt32 = 0
+  /// Reported amplifier IP address.
   public var ip: String = ""
+  /// Reported amplifier model.
   public var model: String = ""
+  /// Reported amplifier port.
   public var port: Int = 0
+  /// Reported amplifier serial number.
   public var serialNumber: String = ""
+  /// Reported amplifier state text.
   public var state: String = ""
   
+  /// Recognized amplifier status keys and their wire-protocol names.
   public enum Property: String {
+    /// Antenna mapping text.
     case ant
+    /// Amplifier handle.
     case handle
+    /// IP address.
     case ip
+    /// Model name.
     case model
+    /// Network port.
     case port
+    /// Serial number, encoded as `serial_num`.
     case serialNumber  = "serial_num"
+    /// State text.
     case state
   }
 
   // ----------------------------------------------------------------------------
   // MARK: - Private Properties
   
+  /// Tracks whether the first parse call has logged this amplifier's addition.
   private var _initialized = false
 
   // ----------------------------------------------------------------------------

@@ -8,6 +8,10 @@
 
 import Foundation
 
+/// Observable transmit, microphone, and CW settings reported by the radio.
+///
+/// Status parsing updates this main-actor model. Command helpers construct
+/// protocol strings; they do not transmit them.
 @MainActor
 @Observable
 public final class Transmit {
@@ -85,6 +89,7 @@ public final class Transmit {
   
   /// Parse a Transmit status message
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized transmit status properties and logs unknown keys.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -217,6 +222,7 @@ public final class Transmit {
   public var voxDelay = 0
   public var voxLevel = 0
   
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     // properties received from the radio                           // REQUIRED when sending to the radio
     case amCarrierLevel           = "am_carrier_level"              // "am_carrier"

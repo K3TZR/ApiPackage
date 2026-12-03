@@ -8,6 +8,10 @@
 
 import Foundation
 
+/// Observable WAN authentication, connectivity, and port status.
+///
+/// Port fields start at -1. Parsing updates the reported values on the main
+/// actor and does not initiate a WAN connection.
 @MainActor
 @Observable
 public final class Wan {
@@ -21,6 +25,10 @@ public final class Wan {
   
   /// Parse status message
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies WAN status properties, skipping and logging unknown keys.
+  ///
+  /// Boolean flags and integer ports use the package's string conversions; an
+  /// invalid integer becomes zero. The first parse call logs initialization.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -64,12 +72,19 @@ public final class Wan {
   // ----------------------------------------------------------------------------
   // MARK: - Properties
   
+  /// Whether the radio reports successful WAN authentication.
   public internal(set) var radioAuthenticated: Bool = false
+  /// Whether the radio reports a WAN server connection.
   public internal(set) var serverConnected: Bool = false
+  /// Reported public TLS port; initially -1.
   public internal(set) var publicTlsPort: Int = -1
+  /// Reported public UDP port; initially -1.
   public internal(set) var publicUdpPort: Int = -1
+  /// Reported UPnP TLS port; initially -1.
   public internal(set) var publicUpnpTlsPort: Int = -1
+  /// Reported UPnP UDP port; initially -1.
   public internal(set) var publicUpnpUdpPort: Int = -1
+  /// Whether the radio reports UPnP support.
   public internal(set) var upnpSupported: Bool = false
   
   public enum Property: String {

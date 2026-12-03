@@ -13,6 +13,11 @@ import Foundation
 //      rendering of a Cwx. Cwx objects are added, removed and updated
 //      by the incoming TCP messages.
 //
+/// Observable CW keyer settings, macros, and event callbacks.
+///
+/// Parsing updates the twelve stored macros and invokes callbacks for sent and
+/// erased characters. Macro status keys use one-based numbers; `getMacro`
+/// reads them with zero-based indices.
 @MainActor
 @Observable
 public final class Cwx {
@@ -26,11 +31,13 @@ public final class Cwx {
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
   
-  /// Parse Cwx key/value pairs, called by Radio
-  ///   PropertiesParser protocol method, executes on the parseQ
+
+  /// Applies CW status updates on the main actor.
   ///
-  /// - Parameter properties:       a KeyValuesArray
-  ///
+  /// Macro keys numbered 1 through 12 update the corresponding stored text.
+  /// Invalid macro indices are skipped. An unknown non-macro key is logged and
+  /// stops processing the remainder of this batch. Sent and erase updates invoke
+  /// their callbacks synchronously.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {

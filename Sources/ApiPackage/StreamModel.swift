@@ -9,27 +9,50 @@ import Foundation
 
 import AudioPackage
 
+/// Radio protocol identifiers for stream types.
+///
+/// Raw values are the strings used in stream status and creation commands.
 public enum StreamType: String {
+  /// DAX IQ stream.
   case daxIqStream = "dax_iq"
+  /// DAX microphone audio stream.
   case daxMicAudioStream = "dax_mic"
+  /// DAX receive audio stream.
   case daxRxAudioStream = "dax_rx"
+  /// DAX transmit audio stream.
   case daxTxAudioStream = "dax_tx"
+  /// Panadapter display stream.
   case panadapter = "pan"
+  /// Remote receive audio stream.
   case remoteRxAudioStream = "remote_audio_rx"
+  /// Remote transmit audio stream.
   case remoteTxAudioStream = "remote_audio_tx"
+  /// Waterfall display stream.
   case waterfall
 }
 
+/// Packet and error counters associated with one VITA stream category.
+///
+/// A new status starts with both counters at zero. The value itself does not
+/// increment or reset counters.
 public struct StreamStatus {
+  /// Category to which the counters apply.
   public let type: VitaType
+  /// Number of packets recorded by the owner of this value.
   public var packets = 0
+  /// Number of errors recorded by the owner of this value.
   public var errors = 0
   
+  /// Creates zeroed counters for a VITA stream category.
   public init(_ type: VitaType) {
     self.type = type
   }
 }
 
+/// Categories represented in the stream statistics array.
+///
+/// These are statistics labels, distinct from the wire-level
+/// ``Vita/ClassCode`` values.
 public enum VitaType: String {
   case daxAudio
   case daxAudioReducedBw
@@ -43,11 +66,25 @@ public enum VitaType: String {
   case waterfall
 }
 
+/// Routes decoded VITA packets to the currently installed stream consumers.
+///
+/// The model is main-actor isolated. DAX audio payloads are passed to
+/// ``onDaxRxAudioPayload``, meter packets go to a lazily created
+/// ``meterStream``, and Opus payloads go to ``rxAudioOutput`` when one is
+/// installed. Panadapter, waterfall, and DAX IQ cases currently perform no
+/// processing; other unhandled class codes are ignored.
+///
+/// The model retains its ``ApiModel``. Its published statistics array is
+/// initialized with categories but is not incremented by the current routing
+/// implementation.
 @MainActor
 final public class StreamModel: StreamProcessor, ObservableObject {
   // ----------------------------------------------------------------------------
   // MARK: - initialization
 
+  /// Creates a stream router associated with an API model.
+  ///
+  /// - Parameter apiModel: Model supplied to a meter stream when it is created.
   public init(_ apiModel: ApiModel) {
     api = apiModel
   }
@@ -57,6 +94,10 @@ final public class StreamModel: StreamProcessor, ObservableObject {
   
   // Statistics
   
+  /// Published packet and error counters, initially zero for each VITA category.
+  ///
+  /// The current ``streamProcessor(_:)`` implementation does not update
+  /// these counters. The array is publicly mutable.
   @Published public var stats: [StreamStatus] = [
     StreamStatus(.daxAudio),            // = 0
     StreamStatus(.daxAudioReducedBw),   // = 1
@@ -70,12 +111,24 @@ final public class StreamModel: StreamProcessor, ObservableObject {
     StreamStatus(.waterfall),           // = 9
   ]
 
+  /// Optional recipient of DAX audio payloads and their VITA stream IDs.
+  ///
+  /// Both normal and reduced-bandwidth DAX audio class codes invoke this
+  /// callback. It receives no class-code or format argument. The callback is
+  /// invoked synchronously from the main-actor stream processor.
   public var onDaxRxAudioPayload: (@Sendable(_ streamId: UInt32, _ payload: [UInt8]) -> Void)?
   
   // single streams
 //  public var daxMicAudioStream: DaxMicAudioStream?
 //  public var daxTxAudioStream: DaxTxAudioStream?
+  /// Meter processor, created on the first meter packet if absent.
+  ///
+  /// Once created, the same processor receives later meter packets; routing
+  /// does not replace it when a packet has a different stream ID.
   public var meterStream: MeterStream?
+  /// Optional output that receives Opus payloads.
+  ///
+  /// If no output is installed, Opus packets are ignored.
   public var rxAudioOutput: RxAudioOutput?
 //  public var remoteTxAudioStream: RemoteTxAudioStream?
 
@@ -93,6 +146,17 @@ final public class StreamModel: StreamProcessor, ObservableObject {
   // ----------------------------------------------------------------------------
   // MARK: - Public methods
   
+  /// Routes one decoded packet according to its VITA class code.
+  ///
+  /// Normal and reduced-bandwidth DAX audio invoke the payload callback.
+  /// Meter packets create the meter processor on first use and are passed to
+  /// it. Opus payloads are passed asynchronously to the optional remote-audio
+  /// output. The currently unimplemented display and DAX IQ cases, discovery,
+  /// and other unhandled classes are ignored. This method does not update
+  /// ``stats``.
+  ///
+  /// - Parameter vita: Decoded VITA packet containing a class code, stream ID,
+  ///   and payload.
   public func streamProcessor(_ vita: Vita) async {
     
     // pass Stream data to the appropriate Object

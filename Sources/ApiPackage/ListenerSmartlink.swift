@@ -11,11 +11,17 @@ import SwiftUI
 
 import Network
 
-/// Parses the claims used by SmartLink without verifying the token's signature.
+/// Extracts the expiration and picture claims used by the listener.
+///
+/// Parsing requires three dot-separated parts and JSON objects in the first
+/// two Base64URL-decoded parts. The signature part is not verified. Expiration
+/// accepts a numeric claim or a numeric string; missing, nonnumeric, and
+/// Boolean values are treated as absent.
 private struct SmartlinkTokenClaims {
   let expiration: TimeInterval?
   let picture: String?
 
+  /// Parses a token's header and claims, returning nil for malformed input.
   init?(_ token: String) {
     let parts = token.components(separatedBy: ".")
     guard parts.count == 3,
@@ -33,11 +39,18 @@ private struct SmartlinkTokenClaims {
     picture = claims["picture"] as? String
   }
 
+  /// Whether a parsed expiration is at or before the current time.
+  ///
+  /// A missing or unparseable expiration is treated as unexpired.
   var expired: Bool {
     guard let expiration else { return false }
     return expiration <= Date().timeIntervalSince1970
   }
 
+  /// Decodes one Base64URL component as a JSON object.
+  ///
+  /// Padding is added as needed, and the underlying Base64 decoder ignores
+  /// unknown characters.
   private static func jsonObject(_ part: String) -> [String: Any]? {
     var base64 = part.replacingOccurrences(of: "-", with: "+")
       .replacingOccurrences(of: "_", with: "/")
@@ -49,15 +62,27 @@ private struct SmartlinkTokenClaims {
   }
 }
 
+/// Authentication endpoints and request parameters used for SmartLink tokens.
+///
+/// These values configure token requests; the listener's SmartLink service
+/// host and port are configured separately in the listener.
 public struct SmartlinkAuthConfig: Sendable {
+  /// Authentication-domain URL.
   public let domain: URL
+  /// Client identifier sent in token requests.
   public let clientId: String
+  /// Endpoint used for username and password authentication.
   public let authenticateURL: URL
+  /// Endpoint used for refresh-token delegation.
   public let delegationURL: URL
+  /// Authentication connection name sent in credential requests.
   public let connection: String
+  /// Device identifier sent in credential requests.
   public let device: String
+  /// Scope requested by authentication and refresh requests.
   public let scope: String
 
+  /// Built-in SmartLink authentication configuration.
   public static let production = SmartlinkAuthConfig(
     domain: URL(string: "https://frtest.auth0.com/")!,
     clientId: "4Y9fEIIsVYyQo5u6jr7yBWc4lV5ugC2m",
@@ -69,20 +94,39 @@ public struct SmartlinkAuthConfig: Sendable {
   )
 }
 
+/// SmartLink connection and validation error values.
 public enum ListenerError: String, Error {
+  /// A connect-ready response lacked the information needed for a WAN handle.
   case wanConnect = "WanConnect Failed"
+  /// WAN validation failed.
   case wanValidation = "WanValidation Failed"
 }
 
-/// Listener implementation
+/// Authenticates with SmartLink and manages its TLS service connection.
 ///
-///      listens for the Smartlink messages of a Flex-6000 Radio
+/// Obtain tokens with ``requestTokens(_:_:)`` or
+/// ``requestIdToken(refreshToken:)``, then initiate the service connection
+/// with ``connect(_:)``. Once TLS is ready, the listener registers the
+/// application, starts a periodic ping, and reads newline-delimited ASCII
+/// messages. Radio-list messages are forwarded to the associated ``ApiModel``,
+/// and test results update that model's SmartLink test result.
 ///
+/// The listener is main-actor isolated. Network callbacks schedule their
+/// processing on the main actor. ``stop()`` cancels the connection and ping
+/// timer, but does not resolve a pending radio-connect continuation.
 @MainActor
 public final class ListenerSmartlink: NSObject, ObservableObject {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a listener without starting authentication or a connection.
+  ///
+  /// - Parameters:
+  ///   - apiModel: Model that receives radio discovery information and test
+  ///     results.
+  ///   - authConfig: Endpoints and parameters for token requests.
+  ///   - timeout: Service-connection timeout in seconds. Token requests use
+  ///     the URL session's own configuration.
   public init(_ apiModel: ApiModel, authConfig: SmartlinkAuthConfig = .production, timeout: Double = 5.0) {
     _apiModel = apiModel
     _authConfig = authConfig
@@ -123,7 +167,11 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   //    return nil
   //  }
   
-  /// stop the listener
+  /// Cancels the SmartLink service connection and stops periodic pings.
+  ///
+  /// Buffered input is discarded and the state becomes disconnected. This
+  /// method does not wait for cancellation to finish or resume a pending
+  /// ``smartlinkConnect(for:holePunchPort:)`` request.
   public func stop() {
     _state = .stopping
     _pingTimer?.cancel()
@@ -135,11 +183,20 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     _state = .disconnected
   }
   
-  /// Initiate a smartlink connection to a radio
+  /// Requests a SmartLink connection to a radio and waits for its WAN handle.
+  ///
+  /// This sends an application-connect command and suspends until a
+  /// connect-ready message supplies a handle and serial, or reports missing
+  /// fields. The listener stores only one pending continuation: a concurrent
+  /// request replaces it. There is no timeout here, and stopping or losing the
+  /// service connection does not resume the pending request.
+  ///
   /// - Parameters:
-  ///   - serialNumber:       the serial number of the Radio
-  ///   - holePunchPort:      the negotiated Hole Punch port number
-  /// - Returns:              a WanHandle
+  ///   - serial: Radio serial number.
+  ///   - holePunchPort: Negotiated hole-punch port sent with the request.
+  /// - Returns: The WAN handle reported by the service.
+  /// - Throws: ``ListenerError/wanConnect`` if the connect-ready message
+  ///   does not provide the required values.
   public func smartlinkConnect(for serial: String, holePunchPort: Int) async throws -> String {
     
     return try await withCheckedThrowingContinuation{ continuation in
@@ -150,18 +207,24 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     }
   }
   
-  /// Disconnect a smartlink Radio
-  /// - Parameter serialNumber:         the serial number of the Radio
+  /// Sends a request to disconnect users from a SmartLink radio.
+  ///
+  /// The command is sent asynchronously and no reply is awaited.
+  ///
+  /// - Parameter serial: Radio serial number.
   public func smartlinkDisconnect(for serial: String) {
     apiLog(.debug, "Smartlink Listener: Disconnect sent to serial <\(serial)>")
     // send a command to SmartLink to request disconnection from the specified Radio
     sendTlsCommand("application disconnect_users serial=\(serial)")
   }
   
-  /// Disconnect a single smartlink Client
+  /// Sends a request to disconnect one client from a SmartLink radio.
+  ///
+  /// The command is sent asynchronously and no reply is awaited.
+  ///
   /// - Parameters:
-  ///   - serialNumber:         the serial number of the Radio
-  ///   - handle:               the handle of the Client
+  ///   - serial: Radio serial number.
+  ///   - handle: Client handle included in the command as hexadecimal text.
   public func smartlinkDisconnectClient(for serial: String, handle: UInt32) {
     apiLog(.debug, "Smartlink Listener: Disconnect sent to serial <\(serial)> handle <\(handle.hex)>")
     // send a command to SmartLink to request disconnection from the specified Radio
@@ -171,6 +234,17 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   // ----------------------------------------------------------------------------
   // MARK: - Private methods
   
+  /// Initiates an IPv4 TLS connection to the SmartLink service.
+  ///
+  /// Any prior connection is cancelled and buffered input is cleared. When
+  /// the new connection becomes ready, the listener starts pinging, sends an
+  /// application-registration command using the supplied ID token, and begins
+  /// reading messages. A still-connecting connection is stopped after the
+  /// configured timeout; later failures are logged and stop the listener.
+  ///
+  /// - Parameter tokens: Tokens whose ID token is used for registration.
+  /// - Returns: Whether connection initiation was scheduled. A true result
+  ///   does not mean TLS or application registration has succeeded.
   public func connect(_ tokens: Tokens) -> Bool {
     _currentTokens = tokens
     _state = .connecting
@@ -213,6 +287,12 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     return true
   }
 
+  /// Receives chunks from the current connection and dispatches complete lines.
+  ///
+  /// Partial lines remain buffered across receives. Complete ASCII lines are
+  /// parsed on the main actor; non-ASCII lines are discarded. Completion or
+  /// an error stops the listener, and callbacks from replaced connections are
+  /// ignored.
   private func readData() {
     guard let connection = _tcpSocket else { return }
     connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self, weak connection] data, _, complete, error in
@@ -238,9 +318,11 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     }
   }
 
-  /// Test connection
-  /// - Parameter serialNumber:         the serial number of the Radio
+  /// Requests a SmartLink connectivity test for a radio.
   ///
+  /// Results are processed asynchronously and stored in the API model.
+  ///
+  /// - Parameter serialNumber: Serial number of the radio to test.
   public func sendSmartlinkTest(for serialNumber: String) {
     // insure that the WanServer is connected to SmartLink
     apiLog(.info, "Smartlink Listener:, smartLink test initiated to serial <\(serialNumber)>")
@@ -249,8 +331,16 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     sendTlsCommand("application test_connection serial=\(serialNumber)", timeout: _timeout)
   }
   
-  /// Send a command to the server using TLS
-  /// - Parameter cmd:                command text
+  /// Sends a UTF-8 command terminated by a newline on the current connection.
+  ///
+  /// A non-ready state produces a warning but does not prevent a send if a
+  /// connection exists. Send errors are logged asynchronously. The `timeout`
+  /// and `tag` parameters are currently not used by the implementation.
+  ///
+  /// - Parameters:
+  ///   - cmd: Command text without its newline.
+  ///   - timeout: Currently unused timeout argument.
+  ///   - tag: Currently unused command tag.
   private func sendTlsCommand(_ cmd: String, timeout: TimeInterval = 5.0, tag: Int = 1) {
     if _state != .ready {
       apiLog(.warning, "Smartlink Listener: sending TLS command while state=\(_state)")
@@ -262,7 +352,9 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     })
   }
   
-  /// Ping the SmartLink server
+  /// Starts a ten-second repeating timer that schedules pings on the main actor.
+  ///
+  /// If a timer already exists, this method leaves it unchanged.
   private func startPinging() {
     if _pingTimer != nil { return }
     // create the timer's dispatch source
@@ -349,11 +441,18 @@ extension ListenerSmartlink {
     let refresh_token: String?
   }
   
-  /// Given a UserId / Password, request an ID Token & Refresh Token
+  /// Requests an ID token and refresh token using a username and password.
+  ///
+  /// The configured authentication endpoint receives a JSON POST. A result is
+  /// returned only when it includes both a refresh token and an ID token that
+  /// passes ``isValid(_:)``. A valid ID token also triggers an asynchronous
+  /// picture update, even if the response lacks a refresh token. Request,
+  /// decoding, and response errors are logged and return nil.
+  ///
   /// - Parameters:
-  ///   - user:       User name
-  ///   - pwd:        User password
-  /// - Returns:      an Id Token (if any)
+  ///   - user: Account username.
+  ///   - password: Account password.
+  /// - Returns: The token pair, or nil if it could not be obtained.
   public func requestTokens(_ user: String, _ password: String) async -> Tokens? {
     let url = _authConfig.authenticateURL
     // build the request
@@ -383,9 +482,14 @@ extension ListenerSmartlink {
     return nil
   }
   
-  /// Given a Refresh Token, request an ID Token
-  /// - Parameter refreshToken:     a Refresh Token
-  /// - Returns:                    an Id Token (if any)
+  /// Requests an ID token using a refresh token.
+  ///
+  /// The configured delegation endpoint receives a JSON POST. A returned ID
+  /// token must pass ``isValid(_:)``; it also triggers an asynchronous
+  /// picture update. Request, decoding, and response errors are logged.
+  ///
+  /// - Parameter refreshToken: Refresh token sent to the delegation endpoint.
+  /// - Returns: The ID token, or nil if it could not be obtained or parsed.
   public func requestIdToken(refreshToken: String) async -> IdToken? {
     let url = _authConfig.delegationURL
     // build the request
@@ -412,9 +516,14 @@ extension ListenerSmartlink {
     return nil
   }
   
-  /// Validate an Id Token
-  /// - Parameter idToken:        the Id Token
-  /// - Returns:                  true / false
+  /// Checks whether an ID token can be parsed and is not expired.
+  ///
+  /// This is an expiration and format check only: it does not verify the
+  /// signature, issuer, audience, or other claims. A missing or unparseable
+  /// expiration claim is treated as unexpired.
+  ///
+  /// - Parameter idToken: Encoded token to inspect.
+  /// - Returns: True when the token parses and is not considered expired.
   public func isValid(_ idToken: IdToken?) -> Bool {
     if let token = idToken, let claims = SmartlinkTokenClaims(token) {
       return !claims.expired
@@ -425,9 +534,12 @@ extension ListenerSmartlink {
   // ----------------------------------------------------------------------------
   // MARK: - Private methods
   
-  /// Perform a URL Request
-  /// - Parameter urlRequest:     the Request
-  /// - Returns:                  a Decoded type
+  /// Performs a URL request and decodes its JSON response.
+  ///
+  /// HTTP responses outside the 2xx range throw `URLError.badServerResponse`.
+  ///
+  /// - Parameter request: The request to send with the shared URL session.
+  /// - Returns: A decoded response value.
   private func performRequest<T: Decodable>(_ request: URLRequest) async throws -> T {
     let (responseData, response) = try await URLSession.shared.data(for: request)
     if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
@@ -474,8 +586,12 @@ extension ListenerSmartlink {
     return try? JSONSerialization.data(withJSONObject: dict)
   }
   
-  /// Update the Smartlink picture and email
-  /// - Parameter idToken:    the Id Token
+  /// Schedules an update of the stored image from a token's picture claim.
+  ///
+  /// An absent or unusable picture falls back to a system image. This method
+  /// does not update an email property.
+  ///
+  /// - Parameter idToken: Encoded token containing the optional picture claim.
   private func updateClaims(from idToken: IdToken?) {
     if let idToken = idToken, let claims = SmartlinkTokenClaims(idToken) {
       Task { [weak self] in
@@ -526,8 +642,13 @@ extension ListenerSmartlink {
 
 extension ListenerSmartlink {
   
-  /// Parse a Vita payload
-  /// - Parameter text:   a Vita payload
+  /// Parses a newline-delimited SmartLink service message.
+  ///
+  /// Application and radio messages are routed to their respective parsers;
+  /// `Received` messages are ignored. Unknown or malformed prefixes are
+  /// logged. Despite the method name, the input is service text.
+  ///
+  /// - Parameter text: One received message line.
   func parseVitaPayload(_ text: String) {
     enum Property: String {
       case application
@@ -696,8 +817,14 @@ extension ListenerSmartlink {
     _awaitWanHandle = nil
   }
   
-  /// Parse a received "radio list" message
-  /// - Parameter msg:        the list
+  /// Processes the pipe-separated radio list from a service message.
+  ///
+  /// Each nonempty entry is parsed locally and its original key/value pairs
+  /// are passed to the API model as SmartLink discovery information. The
+  /// temporary packet's inferred port and local-interface values are not
+  /// passed to the model by this method.
+  ///
+  /// - Parameter msg: Radio-list text after the message prefix.
   private func parseRadioList(_ msg: String.SubSequence) {
     var publicTlsPortToUse: Int?
     var publicUdpPortToUse: Int?
@@ -742,8 +869,13 @@ extension ListenerSmartlink {
     }
   }
   
-  /// Parse a received "test results" message
-  /// - Parameter properties:         a KeyValuesArray
+  /// Parses connectivity test properties and schedules model updates.
+  ///
+  /// A snapshot of the partially populated result is scheduled after each
+  /// recognized property. The final parsed result determines the logged
+  /// success or failure message.
+  ///
+  /// - Parameter properties: Test-result key/value pairs.
   private func parseTestConnectionResults(_ properties: KeyValuesArray) {
     enum Property: String {
       case forwardTcpPortWorking = "forward_tcp_port_working"

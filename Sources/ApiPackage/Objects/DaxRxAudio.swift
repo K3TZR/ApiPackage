@@ -12,12 +12,17 @@ import Foundation
 //      creates a DaxRxAudio instance to be used by a Client to support the
 //      processing of a UDP stream of Rx Audio from the Radio to the client. THe DaxRxAudio
 //      is added / removed by TCP messages. 
+/// Observable DAX receive audio stream metadata reported by the radio.
+///
+/// Status and property updates are handled on the main actor. Static command
+/// helpers construct protocol text without sending it.
 @MainActor
 @Observable
 public final class DaxRxAudio {
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a DaxRxAudio with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
@@ -30,6 +35,15 @@ public final class DaxRxAudio {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Applies stream status to the API model.
+  ///
+  /// The status handler finds or creates an entry in the model's receive-audio collection using the first hexadecimal stream ID, then parses the remaining fields.
+  /// An invalid ID is ignored. The input must be nonempty because the first
+  /// element is accessed without a bounds check.
+  ///
+  /// - Parameters:
+  ///   - apiModel: Model that owns the stream state.
+  ///   - properties: Nonempty stream status pairs beginning with the stream ID.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray) {
     
     // get the id
@@ -62,6 +76,10 @@ public final class DaxRxAudio {
   
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized stream properties, logging and skipping unknown keys.
+  /// The first parse with a nonzero client handle logs initialization.
+  ///
+  /// - Parameter properties: Stream property key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
     for property in properties {
       // check for unknown keys
@@ -120,8 +138,10 @@ public final class DaxRxAudio {
   public var ip = ""
   public var sliceLetter = ""
   public var daxChannel = 0
+  /// Stored receive gain; this model's status parser does not update it.
   public var rxGain = 0
   
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case clientHandle   = "client_handle"
     case daxChannel     = "dax_channel"
@@ -142,9 +162,11 @@ public final class DaxRxAudio {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
   
+  /// Builds a `stream create type=dax_rx channel=` protocol command; it does not send it.
   public static func create(channel: Int, compression: String) -> String {
     "stream create type=dax_rx channel=\(channel) compression=\(compression)"
   }
+  /// Builds a `stream remove` protocol command; it does not send it.
   public static func remove(_ id: UInt32) -> String {
     "stream remove \(id.hex)"
   }

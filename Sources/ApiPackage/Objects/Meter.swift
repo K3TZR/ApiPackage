@@ -8,6 +8,10 @@
 
 import Foundation
 
+/// Main-actor meter metadata and published value for a radio meter.
+///
+/// Status messages create, update, or remove meters in the API model;
+/// ``MeterStream`` converts incoming meter samples and updates known meters.
 @MainActor
 public final class Meter: Identifiable, ObservableObject {
   // ----------------------------------------------------------------------------
@@ -25,6 +29,10 @@ public final class Meter: Identifiable, ObservableObject {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Creates, updates, or removes a meter in the API model.
+  ///
+  /// The decimal ID is taken from the portion of the first key before the
+  /// period. Input must be nonempty; the first element is accessed directly.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
 
     // get the id
@@ -80,8 +88,12 @@ public final class Meter: Identifiable, ObservableObject {
   // ----------------------------------------------------------------------------
   // MARK: - Public Parse methods
   
-  /// Parse Meter key/value pairs
-  /// - Parameter properties:       a KeyValuesArray
+  /// Applies meter metadata from keys in `number.property` form.
+  ///
+  /// Unknown property names are logged and skipped. Each key must contain a
+  /// period: the implementation indexes the second component without checking.
+  ///
+  /// - Parameter properties: Meter status key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <n.key=value>
     for property in properties {

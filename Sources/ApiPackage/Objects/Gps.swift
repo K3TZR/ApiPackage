@@ -8,6 +8,10 @@
 
 import Foundation
 
+/// Observable GPS information reported by the radio.
+///
+/// The model stores location, time, status, and tracking values on the main
+/// actor. It parses radio status but does not issue GPS commands.
 @MainActor
 @Observable
 public final class Gps {
@@ -26,6 +30,10 @@ public final class Gps {
   
   /// Parse a Gps status message
   /// - Parameter properties:       a KeyValuesArray
+  /// Updates recognized GPS status fields and skips unknown keys.
+  ///
+  /// Numeric conversion failures become zero; the installed flag is true only
+  /// for the text `present`. The first parse call logs initialization.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -72,16 +80,27 @@ public final class Gps {
   // ----------------------------------------------------------------------------
   // MARK: - Properties
   
+  /// Reported altitude text.
   public var altitude = ""
+  /// Reported frequency error, or zero when conversion fails.
   public var frequencyError: Double = 0
+  /// Reported grid locator.
   public var grid = ""
+  /// Whether the GPS status text equals `present`.
   public var installed = false
+  /// Reported latitude text.
   public var latitude = ""
+  /// Reported longitude text.
   public var longitude = ""
+  /// Reported speed text.
   public var speed = ""
+  /// Reported time text.
   public var time = ""
+  /// Reported track value, or zero when conversion fails.
   public var track: Double = 0
+  /// Reported tracked flag.
   public var tracked = false
+  /// Reported visible flag.
   public var visible = false
 
   public  enum Property: String {

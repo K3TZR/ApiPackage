@@ -8,12 +8,18 @@
 
 import Foundation
 
+/// Observable state for a tracking notch filter reported by the radio.
+///
+/// Status messages update this main-actor model. The status handler manages
+/// the corresponding API model collection; command helpers, where present,
+/// return protocol strings without sending them.
 @MainActor
 @Observable
 public final class Tnf: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a Tnf with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
@@ -21,6 +27,17 @@ public final class Tnf: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Creates, updates, or removes the corresponding model collection entry.
+  ///
+  /// The first key provides the decimal numeric ID. When `inUse` is true the
+  /// handler finds or creates an entry and parses the remaining properties;
+  /// otherwise it removes a matching entry. 
+  /// The input must be nonempty: the first element is indexed without a check.
+  ///
+  /// - Parameters:
+  ///   - apiModel: Model owning the collection.
+  ///   - properties: Status pairs beginning with the object ID.
+  ///   - inUse: Whether to create/update rather than remove the entry.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
 
     // get the id
@@ -57,6 +74,9 @@ public final class Tnf: Identifiable {
   
   /// Parse Tnf properties
   /// - Parameter properties: a KeyValuesArray
+  /// Applies recognized status properties and logs unknown keys.
+  ///
+  /// - Parameter properties: Radio-supplied property key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -104,6 +124,7 @@ public final class Tnf: Identifiable {
   public private(set) var permanent = false
   public private(set) var width: Hz = 0
   
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case depth
     case frequency = "freq"
@@ -134,12 +155,15 @@ public final class Tnf: Identifiable {
    "tnf set " + _id + " width=" + StringHelper.DoubleToString(_bandwidth, "f6")
    */
 
+  /// Builds a `tnf create freq=` protocol command; it does not send it.
   public static func add(at frequency: Hz) -> String {
     "tnf create freq=\(frequency.hzToMhz)"
   }
+  /// Builds a `tnf remove` protocol command; it does not send it.
   public static func remove(id: UInt32) -> String {
     "tnf remove \(id)"
   }
+  /// Builds a `tnf set` protocol command; it does not send it.
   public static func set(id: UInt32, property: Property, value: String) -> String {
     "tnf set \(id) \(property.rawValue)=\(value)"
   }

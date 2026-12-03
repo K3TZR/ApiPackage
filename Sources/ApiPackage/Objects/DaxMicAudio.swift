@@ -12,12 +12,17 @@ import Foundation
 //      creates a DaxMicAudio instance to be used by a Client to support the
 //      processing of a UDP stream of Mic Audio from the Radio to the client. The DaxMicAudio
 //      is added / removed by TCP messages.
+/// Observable DAX microphone audio stream metadata reported by the radio.
+///
+/// Status and property updates are handled on the main actor. Static command
+/// helpers construct protocol text without sending it.
 @MainActor
 @Observable
 public final class DaxMicAudio: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a DaxMicAudio with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
@@ -25,6 +30,15 @@ public final class DaxMicAudio: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Applies stream status to the API model.
+  ///
+  /// The status handler creates the model's single microphone stream when absent, then parses the fields after the stream ID. An existing stream is reused.
+  /// An invalid ID is ignored. The input must be nonempty because the first
+  /// element is accessed without a bounds check.
+  ///
+  /// - Parameters:
+  ///   - apiModel: Model that owns the stream state.
+  ///   - properties: Nonempty stream status pairs beginning with the stream ID.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray) {
     // get the id
     if let id = properties[0].key.streamId {
@@ -40,6 +54,10 @@ public final class DaxMicAudio: Identifiable {
   
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized stream properties, logging and skipping unknown keys.
+  /// The first parse with a nonzero client handle logs initialization.
+  ///
+  /// - Parameter properties: Stream property key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -82,6 +100,10 @@ public final class DaxMicAudio: Identifiable {
   
   public var clientHandle: UInt32 = 0
   public var ip = ""
+  /// Microphone gain setting. Values are clamped to 0...100.
+  ///
+  /// The current observer updates `micGainScalar` only when the assigned
+  /// value requires clamping; an in-range change leaves the scalar unchanged.
   public var micGain = 0 {
     didSet { if micGain != oldValue {
       var newGain = micGain
@@ -100,8 +122,10 @@ public final class DaxMicAudio: Identifiable {
         micGainScalar = pow(10.0, db / 20.0);
       }
     }}}
+  /// Scalar last calculated by the gain observer.
   public internal(set) var micGainScalar: Float = 0
   
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case clientHandle = "client_handle"
     case ip
@@ -120,9 +144,11 @@ public final class DaxMicAudio: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
   
+  /// Builds a `stream create type=dax_mic` protocol command; it does not send it.
   public static func create() -> String {
     "stream create type=dax_mic"
   }
+  /// Builds a `stream remove` protocol command; it does not send it.
   public static func remove(_ id: UInt32) -> String {
     "stream remove \(id.hex)"
   }

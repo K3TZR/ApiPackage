@@ -6,26 +6,40 @@
 
 import Foundation
 
-///  VITA struct implementation
-///     this struct includes, in a more readily inspectable form, all of the properties
-///     needed to populate a Vita Data packet. The "encode" instance method converts this
-///     struct into a Vita Data packet. The "decode" static method converts a supplied
-///     Vita Data packet into a Vita struct.
+/// An inspectable representation of the VITA packets used by Flex radios.
+///
+/// A value contains packet metadata, timestamp fields, a stream identifier, and
+/// payload bytes. Use ``decode(from:)`` to parse an incoming datagram and
+/// ``encodeAsData(_:sequenceNumber:)`` to construct outgoing bytes. The
+/// implementation supports the packet layouts used here; it is not a general
+/// encoder or decoder for every VITA-49 packet type.
+///
+/// Sizes stored on this type are measured in bytes. The packet-size field on
+/// the wire is measured in 32-bit words. Encoding uses the stored sizes rather
+/// than deriving them from the payload, so callers constructing a packet must
+/// keep ``packetSize``, ``payloadSize``, and ``payloadData`` consistent.
 public struct Vita: Sendable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
-  /// Initialize Vita struct with the defaults above
+  /// Creates a packet with the default field values.
+  ///
+  /// The initial value has no payload and a packet size of zero; callers must
+  /// populate the relevant fields before encoding it.
   public init() {
     // nothing needed, all values are defaulted
   }
   
-  /// Initialize Vita with specific settings
-  /// - Parameters:
-  ///   - type:           the type of Vita
-  ///   - streamId:       a StreamId
-  ///   - reducedBW:      is for reduced bandwidth
+  /// Creates a packet configured for a supported outgoing stream type.
   ///
+  /// The selected type determines the packet class, packet type, and timestamp
+  /// types. This initializer does not populate the payload or its sizes.
+  ///
+  /// - Parameters:
+  ///   - type: The predefined packet configuration.
+  ///   - streamId: The numeric stream identifier.
+  ///   - reducedBW: Selects the reduced-bandwidth class for `txAudio`; it has
+  ///     no effect on the other configurations.
   public init(type: VitaTypes, streamId: UInt32, reducedBW: Bool = false) {
     switch type {
       
@@ -40,14 +54,14 @@ public struct Vita: Sendable {
     }
   }
   
-  /// Initialize a Vita struct as a dataWithStream (Ext or If)
+  /// Configures the header fields shared by the predefined stream types.
+  ///
   /// - Parameters:
-  ///   - packetType:     a Vita Packet Type (.extDataWithStream || .ifDataWithStream)
-  ///   - classCode:      a Vita Class Code
-  ///   - streamId:       a Stream ID (as a String, no "0x")
-  ///   - tsi:            the type of Integer Time Stamp
-  ///   - tsf:            the type of Fractional Time Stamp
-  /// - Returns:          a partially populated Vita struct
+  ///   - packetType: An IF or extension data packet with a stream identifier.
+  ///   - classCode: The packet class.
+  ///   - streamId: The numeric stream identifier.
+  ///   - tsi: The integer timestamp type.
+  ///   - tsf: The fractional timestamp type.
   init(packetType: PacketTypes, classCode: ClassCode, streamId: UInt32, tsi: TsiTypes, tsf: TsfTypes) {
     assert(packetType == .extDataWithStream || packetType == .ifDataWithStream)
     
@@ -61,10 +75,19 @@ public struct Vita: Sendable {
     }
   }
   
-  /// Decode a Data type into a Vita struct
-  /// - Parameter data:         a Data type containing a Vita stream
-  /// - Returns:                a Vita struct
+  /// Decodes a VITA datagram into a packet value.
   ///
+  /// This decoder accepts IF and extension data packets with a stream ID and
+  /// the Flex OUI. It reads optional class ID, timestamp, and trailer fields
+  /// according to their flags, and rejects unsupported types, unknown class
+  /// codes, and data too short for the fields being read.
+  ///
+  /// The wire packet-size field is recorded in bytes, but payload boundaries
+  /// are calculated from the supplied data's length, not validated against
+  /// that field. Payload bytes are copied into the returned value.
+  ///
+  /// - Parameter data: Bytes of one VITA datagram.
+  /// - Returns: The decoded packet, or nil when decoding fails.
   public static func decode(from data: Data) -> Vita? {
     let minHeaderBytes = MemoryLayout<VitaHeader>.size
     let packetTypeMask: UInt8 = 0xf0
@@ -190,8 +213,23 @@ public struct Vita: Sendable {
     }
   }
   
-  /// Encode a Vita struct as a Data type
-  /// - Returns:          a Data type containing the Vita stream
+  /// Encodes a packet using the fixed Flex header layout.
+  ///
+  /// The encoder writes a full ``VitaHeader``, followed by up to
+  /// ``payloadSize`` bytes from ``payloadData``, an optional trailer, and
+  /// padding determined by ``packetSize``. The header's packet-size field is
+  /// `packetSize` rounded up to 32-bit words. Optional header fields are not
+  /// omitted based on their flags or timestamp types.
+  ///
+  /// The sequence bits in the header are the bitwise OR of the low four bits
+  /// of `sequenceNumber` and the stored ``sequence`` value. The caller is
+  /// responsible for valid, consistent sizes and values.
+  ///
+  /// - Parameters:
+  ///   - vita: The packet fields and payload to encode.
+  ///   - sequenceNumber: Sequence bits to include in the header.
+  /// - Returns: The encoded bytes. The current implementation always returns a
+  ///   value when its inputs are representable.
   public static func encodeAsData(_ vita: Vita, sequenceNumber: UInt8) -> Data? {
     // TODO: Handle optional fields
     
@@ -257,9 +295,16 @@ public struct Vita: Sendable {
     return data
   }
   
-  /// Create a Data type containing a Vita Discovery packet
-  /// - Parameter payload:        the Discovery payload (as an array of String)
-  /// - Returns:                  a Data type containing a Vita Discovery packet
+  /// Constructs and encodes a discovery packet.
+  ///
+  /// Payload strings are joined with spaces and encoded as ASCII. The input
+  /// must be ASCII-encodable. The packet uses ``DiscoveryStreamId`` and has
+  /// no trailer.
+  ///
+  /// - Parameters:
+  ///   - payload: Discovery fields to join with spaces.
+  ///   - sequenceNumber: Sequence bits passed to the encoder.
+  /// - Returns: The encoded discovery packet.
   public static func discovery(payload: [String], sequenceNumber: UInt8) -> Data? {
     // create a new Vita struct (w/defaults & extDataWithStream / Discovery)
     var vita = Vita(type: .discovery, streamId: Vita.DiscoveryStreamId)
@@ -295,30 +340,49 @@ public struct Vita: Sendable {
   // ----------------------------------------------------------------------------
   // MARK: - Properties
   
+  /// Stream identifier used for discovery packets.
   public static let DiscoveryStreamId              : UInt32 = 0x00000800
 
-  public var classCode                             : ClassCode = .panadapter      // Packet class code
-  public var classIdPresent                        : Bool = true                  // Class ID present
-  public var packetSize                            : Int = 0                      // Size of packet (32 bit chunks)
-  public var payloadData                           = [UInt8]()                    // Array of bytes in payload
-  public var payloadSize                           : Int = 0                      // Size of payload (bytes)
-  public var streamId                              : UInt32 = 0                   // Stream ID
+  /// Packet class, when a class ID is present.
+  public var classCode                             : ClassCode = .panadapter
+  /// Whether the packet descriptor marks a class ID as present.
+  public var classIdPresent                        : Bool = true
+  /// Packet size in bytes, converted to or from 32-bit words in the wire header.
+  public var packetSize                            : Int = 0
+  /// Payload bytes copied from the datagram or supplied for encoding.
+  public var payloadData                           = [UInt8]()
+  /// Number of payload bytes to decode or take from the supplied payload.
+  public var payloadSize                           : Int = 0
+  /// Numeric identifier of the stream associated with the packet.
+  public var streamId                              : UInt32 = 0
   
   // filled with defaults, values are changed when created
   //      Types are shown for clarity
   
-  public var packetType                     : PacketTypes = .extDataWithStream    // Packet type
-  public var trailerPresent                 : Bool = false                        // Trailer present
-  public var tsiType                        : TsiTypes = .utc                     // Integer timestamp type
-  public var tsfType                        : TsfTypes = .sampleCount             // Fractional timestamp type
-  public var sequence                       : Int = 0                             // Mod 16 packet sequence number
-  public var integerTimestamp               : UInt32 = 0                          // Integer portion
-  public var fracTimeStampMsb               : UInt32 = 0                          // fractional portion - MSB 32 bits
-  public var fracTimeStampLsb               : UInt32 = 0                          // fractional portion -LSB 32 bits
-  public var oui                            : UInt32 = kFlexOui                   // Flex Radio oui
-  public var informationClassCode           : UInt32 = kFlexInformationClassCode  // Flex Radio classCode
-  public var trailer                        : UInt32 = 0                          // Trailer, 4 bytes (if used)
-  public var headerSize                     : Int = MemoryLayout<VitaHeader>.size // Header size (bytes)
+  /// Packet type encoded in the header descriptor.
+  public var packetType                     : PacketTypes = .extDataWithStream
+  /// Whether the packet descriptor marks a four-byte trailer as present.
+  public var trailerPresent                 : Bool = false
+  /// Interpretation of the integer timestamp field.
+  public var tsiType                        : TsiTypes = .utc
+  /// Interpretation of the fractional timestamp fields.
+  public var tsfType                        : TsfTypes = .sampleCount
+  /// Stored sequence bits; decoding reads the low four bits of the descriptor.
+  public var sequence                       : Int = 0
+  /// Integer timestamp word.
+  public var integerTimestamp               : UInt32 = 0
+  /// Most significant 32 bits of the fractional timestamp.
+  public var fracTimeStampMsb               : UInt32 = 0
+  /// Least significant 32 bits of the fractional timestamp.
+  public var fracTimeStampLsb               : UInt32 = 0
+  /// Organizationally unique identifier read from the packet class ID.
+  public var oui                            : UInt32 = kFlexOui
+  /// Information-class portion of the class ID.
+  public var informationClassCode           : UInt32 = kFlexInformationClassCode
+  /// Four-byte trailer value when a trailer is present.
+  public var trailer                        : UInt32 = 0
+  /// Decoded header size in bytes; defaults to the fixed Flex header size.
+  public var headerSize                     : Int = MemoryLayout<VitaHeader>.size
 
   // Flex specific codes
   static let kFlexOui                       : UInt32 = 0x1c2d
@@ -333,9 +397,12 @@ public struct Vita: Sendable {
 // MARK: - Vita types
 
 extension Vita {
-  ///  VITA header struct implementation
-  ///      provides decoding and encoding services for Vita encoding
-  ///      see http://www.vita.com
+  /// Fixed header layout used by the Flex packet encoder.
+  ///
+  /// The fields correspond to a 28-byte header: the descriptor and word count,
+  /// stream ID, OUI and class codes, and integer and fractional timestamps.
+  /// Multi-byte fields are stored in network byte order when encoded. Generic
+  /// VITA headers can omit some fields; this layout includes them all.
   public struct VitaHeader {
     // this struct mirrors the structure of a Vita Header
     //      some of these fields are optional in a generic Vita-49 header
@@ -343,20 +410,29 @@ extension Vita {
     //
     //      all of the UInt16 & UInt32 fields must be BigEndian
     //
-    //      This header is 28 bytes / 4 UInt32's
+    //      This header is 28 bytes / 7 UInt32 words
     //
+    /// Packet type and class/trailer presence flags.
     public var packetDesc                            : UInt8 = 0
-    public var timeStampDesc                         : UInt8 = 0   // the lsb four bits are used for sequence number
+    /// Timestamp type bits and four-bit packet sequence.
+    public var timeStampDesc                         : UInt8 = 0
+    /// Packet size in 32-bit words.
     public var packetSize                            : UInt16 = 0
+    /// Stream identifier.
     public var streamId                              : UInt32 = 0
+    /// Organizationally unique identifier word.
     public var oui                                   : UInt32 = 0
+    /// Combined information-class and packet-class codes.
     public var classCodes                            : UInt32 = 0
+    /// Integer timestamp word.
     public var integerTimeStamp                      : UInt32 = 0
+    /// Most significant word of the fractional timestamp.
     public var fractionalTimeStampMsb                : UInt32 = 0
+    /// Least significant word of the fractional timestamp.
     public var fractionalTimeStampLsb                : UInt32 = 0
   }
 
-  /// Types
+  /// Predefined outgoing packet configurations accepted by ``Vita/init(type:streamId:reducedBW:)``.
   public  enum VitaTypes {
     case discovery
     case netCW
@@ -365,7 +441,9 @@ extension Vita {
     case txAudio
   }
   
-  /// Packet Types
+  /// VITA packet-type values from the header descriptor.
+  ///
+  /// The decoder accepts only the two data types that contain a stream ID.
   public enum PacketTypes : UInt8, Sendable {          // Packet Types
     case ifData             = 0x00
     case ifDataWithStream   = 0x01
@@ -386,7 +464,7 @@ extension Vita {
     }
   }
   
-  /// Tsi Types
+  /// Integer timestamp type encoded in the header.
   public enum TsiTypes : UInt8, Sendable {             // Timestamp - Integer
     case none   = 0x00
     case utc    = 0x01
@@ -403,7 +481,7 @@ extension Vita {
     }
   }
   
-  /// Tsf Types
+  /// Fractional timestamp type encoded in the header.
   public enum TsfTypes : UInt8, Sendable {             // Timestamp - Fractional
     case none         = 0x00
     case sampleCount  = 0x01
@@ -420,7 +498,10 @@ extension Vita {
     }
   }
   
-  /// Class codes
+  /// Recognized Flex packet class codes.
+  ///
+  /// A packet with a class ID is rejected by the decoder if its class code is
+  /// not represented by this enumeration.
   public enum ClassCode: UInt16, Sendable {    // Packet Class Codes
     case daxAudio          = 0x03e3
     case daxAudioReducedBw = 0x0123
@@ -456,11 +537,15 @@ extension Vita {
 // MARK: - Protocols
 
 @MainActor
+/// Receives decoded VITA stream packets on the main actor.
 public protocol StreamProcessor: AnyObject {
+  /// Processes one decoded packet.
   func streamProcessor(_ vita: Vita) async
 }
 
+/// Receives a VITA packet for audio processing.
 public protocol AudioProcessor: AnyObject {
+  /// Processes one packet.
   func audioProcessor(_ vita: Vita)
 }
 
@@ -468,15 +553,22 @@ public protocol AudioProcessor: AnyObject {
 
 import Foundation
 
+/// Errors reported by the throwing decoder and discovery-payload parser.
 public enum VitaDecodingError: Error {
+  /// Packet decoding failed, or a strict discovery field lacked an equals sign.
   case invalidPacket
+  /// The packet is not marked as a discovery packet.
   case notDiscovery
+  /// The discovery payload is not valid UTF-8.
   case invalidUTF8
 }
 
 public extension Vita {
-  /// A throwing wrapper around the existing optional decode API.
-  /// Throws `VitaDecodingError.invalidPacket` if decoding fails.
+  /// Decodes a packet or reports an invalid packet error.
+  ///
+  /// - Parameter data: Bytes of one VITA datagram.
+  /// - Returns: The decoded packet.
+  /// - Throws: ``VitaDecodingError/invalidPacket`` if decoding fails.
   static func decodeThrowing(from data: Data) throws -> Vita {
     guard let vita = Self.decode(from: data) else {
       throw VitaDecodingError.invalidPacket
@@ -484,13 +576,25 @@ public extension Vita {
     return vita
   }
 
-  /// Returns true if this Vita packet represents a Discovery packet.
+  /// Returns whether the class ID is present and identifies a discovery packet.
+  ///
+  /// This check does not inspect the stream identifier or payload.
   func isDiscoveryPacket() -> Bool {
     return self.classIdPresent && self.classCode == .discovery
   }
 
-  /// Parses the discovery payload into key/value pairs.
-  /// - Parameter strict: If true, throws on malformed pairs; otherwise skips them.
+  /// Parses a UTF-8 discovery payload into space-separated key/value pairs.
+  ///
+  /// Leading and trailing control characters and nulls are trimmed. Each
+  /// remaining field is split at its first equals sign; keys or values may be
+  /// empty, and later equals signs remain in the value.
+  ///
+  /// - Parameter strict: If true, a field without an equals sign causes an
+  ///   error. If false, such fields are skipped.
+  /// - Returns: Parsed pairs in payload order.
+  /// - Throws: ``VitaDecodingError/notDiscovery`` for another packet class,
+  ///   ``VitaDecodingError/invalidUTF8`` for invalid UTF-8, or
+  ///   ``VitaDecodingError/invalidPacket`` for a malformed field in strict mode.
   func parseDiscoveryProperties(strict: Bool = false) throws -> [(key: String, value: String)] {
     guard isDiscoveryPacket() else { throw VitaDecodingError.notDiscovery }
     guard let raw = String(data: Data(self.payloadData), encoding: .utf8) else {

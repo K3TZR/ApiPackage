@@ -7,12 +7,17 @@
 
 import Foundation
 
+/// Observable state for a waterfall display reported by the radio.
+///
+/// Status messages update this main-actor model. Static command helpers
+/// construct protocol text and do not themselves send commands.
 @MainActor
 @Observable
 public final class Waterfall: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates a Waterfall with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
@@ -37,9 +42,11 @@ public final class Waterfall: Identifiable {
    display panafall remove 0x" + _stream_id.ToString("X"));
    */
   
+  /// Builds a `display panafall remove` protocol command; it does not send it.
   public static func remove(id: UInt32) -> String {
     "display panafall remove \(id.hex)"
   }
+  /// Builds a `display panafall set` protocol command; it does not send it.
   public static func set(id: UInt32, property: Property, value: String) -> String {
     "display panafall set \(id.hex) \(property.rawValue)=\(value)"
   }
@@ -47,6 +54,12 @@ public final class Waterfall: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Creates, updates, or removes the matching object in the API model.
+  ///
+  /// The first key is parsed as a hexadecimal stream ID. When `inUse` is true,
+  /// remaining properties are applied to an existing or new object; otherwise
+  /// the matching object is removed. An invalid ID is ignored. The input must
+  /// be nonempty because the first element is accessed without a bounds check.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
 
     // get the id
@@ -105,6 +118,9 @@ public final class Waterfall: Identifiable {
   
   /// Parse Waterfall properties
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized radio status properties, logging unknown keys.
+  ///
+  /// - Parameter properties: Status key/value pairs for this object.
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
@@ -172,6 +188,7 @@ public final class Waterfall: Identifiable {
     "Tritanopia"
   ]
     
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case clientHandle         = "client_handle"   // New Api only
     

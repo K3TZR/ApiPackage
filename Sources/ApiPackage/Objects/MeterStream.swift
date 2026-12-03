@@ -7,9 +7,16 @@
 
 import Foundation
 
+/// Decodes VITA meter records and schedules updates to known meters.
+///
+/// Each four-byte record contains a big-endian meter ID and signed value.
+/// Repeated IDs within one packet are ignored after their first occurrence.
+/// Updates are scheduled as tasks on the main actor; unknown meters or units
+/// are ignored.
 @MainActor
 final public class MeterStream {
   
+  /// Creates a meter stream for an ID and its owning API model.
   public init(_ id: UInt32, apiModel: ApiModel) {
     self.id = id
     api = apiModel
@@ -18,6 +25,7 @@ final public class MeterStream {
   // ------------------------------------------------------------------------------
   // MARK: - Properties
   
+  /// Stream identifier supplied at initialization.
   public var id: UInt32
   
   private let api: ApiModel
@@ -28,16 +36,15 @@ final public class MeterStream {
   // ------------------------------------------------------------------------------
   // MARK: - Public methods
   
-  /// Process the Meter Vita struct
+  /// Reads meter ID/value records from a VITA payload and schedules updates.
   ///
-  ///   Executes on the streamQ
-  ///      The payload of the incoming Vita struct is converted to Meter values
-  ///      Called by Radio
-  ///      Sends meterUpdated notifications
+  /// Values are scaled according to the matching meter's units: dB and SWR
+  /// values use 128, voltage and current use 256, temperatures use 64, and
+  /// RPM, watts, percent, and unitless values are unscaled. Only complete
+  /// four-byte records indicated by `payloadSize` are read; callers must
+  /// ensure that the payload contains that many bytes.
   ///
-  /// - Parameters:
-  ///   - vita:        a Vita struct
-  ///
+  /// - Parameter vita: Decoded VITA meter packet.
   public func streamProcessor(_ vita: Vita) {
     var meterIds = [UInt16]()
     

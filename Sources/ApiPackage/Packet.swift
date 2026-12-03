@@ -11,7 +11,22 @@ import Foundation
 // ----------------------------------------------------------------------------
 // MARK: - Packet Struct
 
+/// Parsed discovery information and connection metadata for a radio.
+///
+/// Initialize a packet from a discovery source and key/value properties.
+/// Recognized fields populate the stored properties; missing fields keep their
+/// defaults. Unknown keys are logged as property warnings and ignored.
+/// Repeated recognized keys are processed in order, so later values replace
+/// earlier ones. The SmartLink `last_seen` field is explicitly ignored.
+///
+/// The identifier combines serial number and public IP and therefore changes
+/// if either field changes. Equality is synthesized from stored properties,
+/// while ordering compares the concatenation of nickname and model. Ordering
+/// and equality can therefore distinguish packets differently.
 public struct Packet: Identifiable, Comparable, Equatable, Sendable {
+  /// Orders packets lexicographically by nickname followed directly by model.
+  ///
+  /// The comparison does not use serial number, source, or connection fields.
   public static func < (lhs: Packet, rhs: Packet) -> Bool {
       lhs.nickname + lhs.model < rhs.nickname + rhs.model
     }
@@ -19,6 +34,16 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Parses discovery properties from the given source.
+  ///
+  /// Nonoptional numeric values use zero when integer parsing fails; optional
+  /// port values are nil for `-1` or an invalid integer. Boolean fields are
+  /// true only when their value parses as integer 1. GUI-client lists remove
+  /// DEL characters, split on commas, and trim surrounding whitespace.
+  ///
+  /// - Parameters:
+  ///   - source: Origin of the discovery information.
+  ///   - properties: Key/value pairs in the order they were received.
   public init(_ source: PacketSource, _ properties: KeyValuesArray) {
     self.source = source
     
@@ -37,6 +62,10 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
   
+  /// Converts one recognized protocol property and updates its stored field.
+  ///
+  /// Local and SmartLink aliases for host, IP, and nickname map to the same
+  /// fields. Values not supplied by discovery retain their defaults.
   private mutating func apply(property: Packet.Property, value: String) {
     switch property {
       
@@ -83,49 +112,90 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
   // ----------------------------------------------------------------------------
   // MARK: - Properties
   
+  /// Identifier formed by joining serial and public IP with a vertical bar.
   public var id: String { serial + "|" + publicIp }
+  /// Origin of the discovery information.
   public let source: PacketSource
 
+  /// Whether manual port forwarding has been selected for the connection.
   public var isPortForwardOn = false
+  /// Local IP address to use when binding a hole-punch TCP connection.
   public var localInterfaceIP = ""
+  /// Negotiated port used for a hole-punch connection.
   public var negotiatedHolePunchPort = 0
+  /// Whether connection setup should use the negotiated hole-punch port.
   public var requiresHolePunch = false
+  /// Station names associated with this packet; not populated by the property parser.
   public var stations = [String]()
 
   // PACKET TYPE                                       LAN   WAN
+  /// Number of available client slots reported by discovery.
   public var availableClients = 0                   //  X
+  /// Number of available panadapters reported by discovery.
   public var availablePanadapters = 0               //  X
+  /// Number of available slices reported by discovery.
   public var availableSlices = 0                    //  X
+  /// Callsign reported by the radio or SmartLink.
   public var callsign = ""                          //  X     X
+  /// Discovery protocol version reported by the radio.
   public var discoveryProtocolVersion = ""          //  X
+  /// Whether the reported external-port link flag is enabled.
   public var externalPortLink = false
+  /// Reported FPC MAC address.
   public var fpcMac = ""                            //  X
+  /// Reported GUI-client handles, in discovery-list order.
   public var guiClientHandles = [String]()
+  /// Reported GUI-client hosts, in discovery-list order.
   public var guiClientHosts = [String]()
+  /// Reported GUI-client IP addresses, in discovery-list order.
   public var guiClientIps = [String]()
+  /// Reported GUI-client program names, in discovery-list order.
   public var guiClientPrograms = [String]()
+  /// Reported GUI-client station names, in discovery-list order.
   public var guiClientStations = [String]()
+  /// Reported host currently using the radio, from the local or WAN key.
   public var inUseHost = ""                         //  X     X
+  /// Reported IP currently using the radio, from the local or WAN key.
   public var inUseIp = ""                           //  X     X
+  /// Number of licensed clients reported by discovery.
   public var licensedClients = 0                    //  X
+  /// Maximum licensed software version as reported text.
   public var maxLicensedVersion = ""                //  X     X
+  /// Maximum panadapter count reported by discovery.
   public var maxPanadapters = 0                     //  X
+  /// Maximum slice count reported by discovery.
   public var maxSlices = 0                          //  X
+  /// Minimum software version reported by discovery.
   public var minSoftwareVersion = ""                //
+  /// Radio model name.
   public var model = ""                             //  X     X
+  /// Radio nickname; the SmartLink radio-name key maps to this field.
   public var nickname = ""                          //  X     X   in WAN as "radio_name"
+  /// Radio TCP port reported by local discovery.
   public var port = 0                               //  X
+  /// Radio IP address; populated from the local IP or SmartLink public-IP key.
   public var publicIp = ""                          //  X     X   in LAN as "ip"
+  /// Public TLS port, or nil if absent, invalid, or reported as -1.
   public var publicTlsPort: Int?                    //        X
+  /// Public UDP port, or nil if absent, invalid, or reported as -1.
   public var publicUdpPort: Int?                    //        X
+  /// UPnP TLS port, or nil if absent, invalid, or reported as -1.
   public var publicUpnpTlsPort: Int?                //        X
+  /// UPnP UDP port, or nil if absent, invalid, or reported as -1.
   public var publicUpnpUdpPort: Int?                //        X
+  /// Reported radio license identifier.
   public var radioLicenseId = ""                    //  X     X
+  /// Whether discovery reports that an additional license is required.
   public var requiresAdditionalLicense = false      //  X     X
+  /// Radio serial number.
   public var serial = ""                            //  X     X
+  /// Radio status text reported by discovery.
   public var status = ""                            //  X     X
+  /// Whether SmartLink reports UPnP support.
   public var upnpSupported = false                  //        X
+  /// Radio software version as reported text.
   public var version = ""                           //  X     X
+  /// Whether discovery reports that the radio is connected to WAN.
   public var wanConnected = false                   //  X
 
   private var handles = [String]()
@@ -133,6 +203,7 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
   private var ips = [String]()
   private var programs = [String]()
   
+  /// Discovery keys recognized by the parser, including local and WAN aliases.
   private enum Property: String {
     case availableClients           = "available_clients"
     case availablePanadapters       = "available_panadapters"

@@ -9,16 +9,38 @@
 import AVFoundation
 import Foundation
 
+/// Decodes Opus receive-audio payloads and writes PCM frames to a ring buffer.
+///
+/// Processing uses two conversion stages: Opus to interleaved Float32 PCM,
+/// followed by conversion to the supplied ring-buffer format. The configured
+/// input and intermediate formats use ``RxAudioOutput/sampleRate``,
+/// ``RxAudioOutput/channelCount``, and
+/// ``RxAudioOutput/frameCountOpus`` (24 kHz, two channels, and 240 frames
+/// per packet with the current constants).
+///
+/// The actor serializes calls to ``process(_:)`` and access to its own
+/// converters and buffers. The ring buffer is shared separately; callers must
+/// ensure its producer, consumer, and lifecycle requirements are respected.
 final public actor OpusProcessor {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
+  /// Creates the buffers and converters used to decode into a ring buffer.
+  ///
+  /// The output description should match the supplied ring buffer. The
+  /// receive-audio path uses noninterleaved stereo Float32 PCM at 24 kHz.
+  /// Audio formats, buffers, and converters are force-unwrapped during setup,
+  /// so an unsupported or invalid description can cause a runtime failure.
+  ///
+  /// - Parameters:
+  ///   - ringBufferAsbd: Audio stream description for the converter's output.
+  ///   - ringBuffer: Destination for converted audio buffer lists.
   public init(_ ringBufferAsbd: AudioStreamBasicDescription, _ ringBuffer: RingBuffer) {
     self.ringBufferAsbd = ringBufferAsbd
     self.ringBuffer = ringBuffer
     
     // ----- Buffers -----
-    // OPUS Float32, Host, 2 Channel, non-interleaved
+    // Compressed Opus input, one packet per buffer.
     opusBuffer = AVAudioCompressedBuffer(format: AVAudioFormat(streamDescription: &self.opusAsbd)!, packetCapacity: 1, maximumPacketSize: RxAudioOutput.frameCountOpus)
     
     // PCM Float32, Host, 2 Channel, interleaved
@@ -42,7 +64,7 @@ final public actor OpusProcessor {
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
-  // Opus, UInt8, 2 channel (buffer used to store incoming Opus encoded samples)
+  // Opus stream description used to construct compressed input buffers.
   private var opusAsbd = AudioStreamBasicDescription(mSampleRate: RxAudioOutput.sampleRate,
                                                      mFormatID: kAudioFormatOpus,
                                                      mFormatFlags: 0,
@@ -64,17 +86,39 @@ final public actor OpusProcessor {
                                                             mBitsPerChannel: UInt32(MemoryLayout<Float>.size * 8),
                                                             mReserved: 0)
   
+  /// Converts the interleaved PCM result into the ring-buffer format.
   private let deinterleaveConverter: AVAudioConverter
+  /// Intermediate PCM buffer produced by the Opus converter.
   private var interleavedBuffer = AVAudioPCMBuffer()
+  /// Converted PCM buffer passed to the ring buffer.
   private var nonInterleavedBuffer = AVAudioPCMBuffer()
+  /// Single-packet buffer holding the accepted compressed payload bytes.
   private var opusBuffer = AVAudioCompressedBuffer()
+  /// Converts compressed Opus input to interleaved PCM.
   private let opusConverter: AVAudioConverter
+  /// Shared destination for converted frames.
   private let ringBuffer: RingBuffer
+  /// Output format used when creating the destination buffer and converter.
   private var ringBufferAsbd: AudioStreamBasicDescription
 
   // ----------------------------------------------------------------------------
   // MARK: - Public methods
   
+  /// Converts one compressed payload and attempts to enqueue its PCM output.
+  ///
+  /// The payload is copied into a single-packet compressed buffer. Input
+  /// longer than the buffer's maximum packet size is truncated; an empty
+  /// payload is supplied as a zero-length packet. A temporary compressed
+  /// buffer is then supplied once to the Opus converter.
+  ///
+  /// After the Opus conversion call, the method attempts PCM conversion and,
+  /// on success, enqueues the resulting audio buffer list. An Opus conversion
+  /// error is printed only in debug builds and does not prevent that second
+  /// conversion attempt. A PCM conversion error is likewise printed only in
+  /// debug builds and prevents enqueueing. No error or enqueue result is
+  /// returned to the caller.
+  ///
+  /// - Parameter payload: Bytes of one Opus packet.
   public func process(_ payload: [UInt8]) {
     // copy the payload data into an AVAudioCompressedBuffer
     let maxBytes = Int(opusBuffer.maximumPacketSize)
@@ -86,7 +130,7 @@ final public actor OpusProcessor {
       opusBuffer.packetCount = AVAudioPacketCount(1)
       opusBuffer.packetDescriptions![0].mDataByteSize = opusBuffer.byteLength
     } else {
-      // Missed or empty/oversized packet: create an empty frame
+      // Supply an empty packet when there are no payload bytes.
       opusBuffer.byteLength = 0
       opusBuffer.packetCount = AVAudioPacketCount(1)
       opusBuffer.packetDescriptions![0].mDataByteSize = 0

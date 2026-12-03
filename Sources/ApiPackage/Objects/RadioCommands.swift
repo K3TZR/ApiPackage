@@ -7,6 +7,10 @@
 
 
 
+// Historical radio command examples.
+//
+// The declarations below are commented out and do not provide an active API.
+// Current radio command methods live in ApiModel+Commands.swift.
 //extension Radio {    
 //  // ----------------------------------------------------------------------------
 //  // MARK: - Amplifier methods

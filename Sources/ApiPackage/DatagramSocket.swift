@@ -2,7 +2,20 @@ import Darwin
 import Dispatch
 import Foundation
 
-/// A bound IPv4 datagram socket with a serial receive queue.
+/// A nonblocking IPv4 UDP socket bound to all local interfaces.
+///
+/// The socket uses the same bound descriptor for receiving and sending, so
+/// outbound datagrams use the bound source port. It accepts datagrams from any
+/// sender; it does not establish a connection to a particular peer.
+///
+/// Call ``receive(_:)`` once to start delivery, and call ``close()`` when the
+/// socket is no longer needed. Deinitialization also closes it.
+///
+/// The socket protects its lifecycle and sends with a lock. Its unchecked
+/// `Sendable` conformance relies on that synchronization and on the dispatch
+/// source serializing its own event and cancellation handlers. Supply a serial
+/// queue when packet handlers must execute in order. The handler itself must be
+/// safe to invoke on the supplied queue.
 final class DatagramSocket: @unchecked Sendable {
     private let fd: Int32
     private let queue: DispatchQueue
@@ -10,6 +23,16 @@ final class DatagramSocket: @unchecked Sendable {
     private var source: DispatchSourceRead?
     private var closed = false
 
+    /// Creates and binds a nonblocking UDP socket.
+    ///
+    /// - Parameters:
+    ///   - port: Local port in host byte order. Pass zero to let the system
+    ///     choose a port.
+    ///   - reusePort: Whether to enable `SO_REUSEPORT` before binding.
+    ///   - queue: Queue on which received datagrams and the source's
+    ///     cancellation handler are delivered.
+    /// - Throws: A `POSIXError` if socket creation, configuration, or binding
+    ///   fails. The descriptor is closed before an initialization error returns.
     init(port: UInt16, reusePort: Bool = false, queue: DispatchQueue) throws {
         self.queue = queue
         let socket = Darwin.socket(AF_INET, SOCK_DGRAM, 0)
@@ -40,6 +63,21 @@ final class DatagramSocket: @unchecked Sendable {
         fd = socket
     }
 
+    /// Starts receiving datagrams on the queue supplied at initialization.
+    ///
+    /// Each invocation receives the complete datagram and the sender's raw
+    /// socket address, respectively. The address is a byte copy of the
+    /// `sockaddr` returned by `recvfrom`, with its reported length. A zero-byte
+    /// datagram is delivered as empty `Data`.
+    ///
+    /// The read handler processes up to 64 datagrams per dispatch event and
+    /// stops that pass when `recvfrom` returns an error. Receive errors are not
+    /// reported to the caller. Calling this method after receiving has started
+    /// or after the socket is closed has no effect; it does not replace the
+    /// existing handler.
+    ///
+    /// - Parameter handler: A sendable closure called for each datagram. It
+    ///   runs on the supplied queue and should return promptly.
     func receive(_ handler: @escaping @Sendable (Data, Data) -> Void) {
         lock.lock()
         defer { lock.unlock() }
@@ -72,6 +110,18 @@ final class DatagramSocket: @unchecked Sendable {
         reader.resume()
     }
 
+    /// Sends one datagram from this socket's bound local port.
+    ///
+    /// - Parameters:
+    ///   - data: The datagram payload.
+    ///   - host: A numeric IPv4 address, such as `192.0.2.1`. Hostnames and
+    ///     IPv6 addresses are not resolved or accepted.
+    ///   - port: Destination port in host byte order.
+    /// - Throws: `POSIXError.EINVAL` for an invalid address, `POSIXError.EBADF`
+    ///   after closure, or a POSIX error if `sendto` fails.
+    ///
+    /// Successful return means the system accepted the datagram; UDP does not
+    /// guarantee delivery to the destination.
     func send(_ data: Data, host: String, port: UInt16) throws {
         var address = sockaddr_in()
         address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
@@ -93,6 +143,15 @@ final class DatagramSocket: @unchecked Sendable {
         guard result >= 0 else { throw Self.error() }
     }
 
+    /// Stops the socket and prevents future sends or receive registration.
+    ///
+    /// This operation is idempotent. If receiving was started, it cancels the
+    /// dispatch source; the descriptor is closed asynchronously by the source's
+    /// cancellation handler after any executing handler finishes. Consequently,
+    /// a receive callback already in progress may finish after this method
+    /// returns, and immediate rebinding to the same port may need to wait for
+    /// descriptor closure. Without a receive source, the descriptor closes
+    /// synchronously.
     func close() {
         lock.lock()
         defer { lock.unlock() }

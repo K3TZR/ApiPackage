@@ -8,11 +8,19 @@
 import Foundation
 import SwiftUI
 
+/// Identifier used for a discovered radio.
 public typealias RadioId = String
 
+/// Observable discovery and radio-status state for a radio.
+///
+/// Identity is captured from the discovery packet at initialization; equality
+/// compares that ID. The main-actor status handler updates or removes the
+/// radio selected by the API model. Static helpers construct commands without
+/// sending them.
 @MainActor
 @Observable
 public final class Radio: Identifiable, Equatable {
+  /// Compares radios by their immutable identifiers.
   public nonisolated static func == (lhs: Radio, rhs: Radio) -> Bool {
     return lhs.id == rhs.id
   }
@@ -20,6 +28,10 @@ public final class Radio: Identifiable, Equatable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization & Dependencies
   
+  /// Creates a radio from discovery information and records the current time.
+  ///
+  /// The ID is copied from the packet at initialization. The packet and GUI
+  /// client list remain mutable.
   public init(_ packet: Packet, _ guiClients: [GuiClient], _ discoveryData: Data?) {
     self.packet = packet
     self.guiClients = guiClients
@@ -31,6 +43,10 @@ public final class Radio: Identifiable, Equatable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Applies status to, or removes, the API model's selected radio.
+  ///
+  /// If no active selection matches a known radio, this method does nothing.
+  /// For an in-use radio, it parses the properties after the first entry.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
     // get the id
     if let activeSelection = apiModel.activeSelection, let index = apiModel.radios.firstIndex(where: { $0.id == activeSelection.radioId }) {
@@ -106,6 +122,10 @@ public final class Radio: Identifiable, Equatable {
   }
   
   // Streams
+  /// Constructs a stream-create command using optional channel and compression.
+  ///
+  /// Missing channel defaults to 1 and missing compression to `none` where
+  /// applicable. Panadapter and waterfall types trigger a fatal error.
   public static func streamCreate(type: StreamType, channel: Int? = nil, compression: String? = nil) -> String? {
     switch type {
     case .daxRxAudioStream:       return "stream create type=\(type.rawValue) channel=\(channel ?? 1) compression=\(compression ?? "none")"
@@ -130,6 +150,7 @@ public final class Radio: Identifiable, Equatable {
   /// Parse a Radio status message
   /// - Parameters:
   ///   - properties:      a KeyValuesArray
+  /// Applies recognized radio status properties and logs unknown keys.
   public func parse(_ properties: KeyValuesArray) {
       // process each key/value pair, <key=value>
       for property in properties {
@@ -470,6 +491,7 @@ public final class Radio: Identifiable, Equatable {
   
   public internal(set) var uptime = 0
 
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case alpha
     case antList                  = "ant_list"

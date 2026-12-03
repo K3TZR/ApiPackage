@@ -35,30 +35,59 @@ import Foundation
 //                   interleaved       non-interleaved   non-interleaved
 
 //public final class RxAudioOutput: AudioProcessor {
+/// Plays received Opus or PCM audio through an `AVAudioEngine`.
+///
+/// The output owns a shared ring buffer and lazily creates a processor for each
+/// input format when that format is first submitted. Processors convert input
+/// to the ring-buffer format. An audio source node reads the buffer and feeds
+/// the engine's main mixer using noninterleaved stereo Float32 PCM at 24 kHz.
+///
+/// Call ``start()`` to configure and start the engine, submit payloads with
+/// ``audioProcessor(_:_:)``, and call ``stop()`` to stop playback. Input
+/// processing is scheduled in separate tasks and is not tied to the active
+/// state; stopping playback does not cancel those tasks.
+///
+/// The actor isolates its own state, but the audio render callback and the
+/// processor actors access the shared ring buffer separately. Callers must
+/// respect the ring buffer's concurrency requirements. Selecting both input
+/// formats can create two independent producers for the same buffer.
 public actor RxAudioOutput {
   // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
+  /// Whether this instance considers the audio engine active.
+  ///
+  /// ``start()`` sets this to true after a successful engine start and
+  /// ``stop()`` sets it to false. This property is publicly mutable, so
+  /// changing it directly can make it differ from the engine's actual state.
   public var active = false
 //  public var streamId: UInt32?
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static properties
 
+  /// Sample rate used by the receive-audio formats, in hertz.
   public static let sampleRate: Double = 24_000
+  /// Opus frame count used when configuring the compressed-audio processor.
   public static let frameCountOpus = 240
+  /// PCM frame count requested when the PCM processor enqueues output.
   public static let frameCountPcm = 128
+  /// Number of channels in the receive-audio formats.
   public static let channelCount = 2
   
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
+  /// Engine that connects the source node to the main mixer.
   private var _engine = AVAudioEngine()
+  /// Opus converter, created on the first compressed payload.
   private var _opusProcessor: OpusProcessor!
+  /// PCM converter, created on the first uncompressed payload.
   private var _pcmProcessor: PcmProcessor!
+  /// Shared destination for converted audio and source for the render callback.
   private var _ringBuffer: RingBuffer!
 
-  // PCM, Float32, Host, 2 channel, non-interleaved
+  /// Ring-buffer format: noninterleaved stereo Float32 PCM at the sample rate.
   private var _ringBufferAsbd = AudioStreamBasicDescription(mSampleRate: RxAudioOutput.sampleRate,
                                                             mFormatID: kAudioFormatLinearPCM,
                                                             mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsNonInterleaved,
@@ -68,6 +97,7 @@ public actor RxAudioOutput {
                                                             mChannelsPerFrame: UInt32(RxAudioOutput.channelCount),
                                                             mBitsPerChannel: UInt32(MemoryLayout<Float>.size  * 8) ,
                                                             mReserved: 0)
+  /// Source node installed in the engine while playback is active.
   private var _srcNode: AVAudioSourceNode!
  
   // ----------------------------------------------------------------------------
@@ -75,7 +105,8 @@ public actor RxAudioOutput {
   
 //  public init(_ streamId: UInt32) {
 //    self.streamId = streamId
-    public init() {
+  /// Creates the ring buffer without starting the engine or input processors.
+  public init() {
     _ringBuffer = RingBuffer(_ringBufferAsbd)
 //    _opusProcessor = OpusProcessor(_ringBufferAsbd, _ringBuffer)
 //    _pcmProcessor = PcmProcessor(_ringBufferAsbd, _ringBuffer)
@@ -84,6 +115,18 @@ public actor RxAudioOutput {
   // ----------------------------------------------------------------------------
   // MARK: - Public methods
   
+  /// Clears buffered audio, attaches a source node, and starts the engine.
+  ///
+  /// If ``active`` is already true, this method returns immediately. The
+  /// source node dequeues requested frames from the shared ring buffer and
+  /// returns `noErr`. The ring-buffer wrapper does not report a short read or
+  /// fill the remainder of the output with silence.
+  ///
+  /// The audio format is force-unwrapped. If starting the engine throws,
+  /// `active` remains false; the method does not explicitly detach the node
+  /// attached earlier in the attempt.
+  ///
+  /// - Throws: An error from `AVAudioEngine.start()`.
   public func start() throws {
     // Prevent multiple starts
     guard !active else { return }
@@ -113,6 +156,11 @@ public actor RxAudioOutput {
     active = true
   }
   
+  /// Stops the engine and detaches the source node when marked active.
+  ///
+  /// If ``active`` is false, this method does nothing. It does not clear
+  /// the ring buffer, discard processors, or cancel processing tasks already
+  /// scheduled by ``audioProcessor(_:_:)``.
   public func stop() {
     guard active else { return }
 
@@ -131,7 +179,18 @@ public actor RxAudioOutput {
   // ----------------------------------------------------------------------------
   // MARK: - Public Audio Processor protocol method
   
-  /// Process the UDP Stream Data for RemoteRxAudioStream streams
+  /// Schedules processing of a received remote-audio payload.
+  ///
+  /// Compressed payloads use a lazily created ``OpusProcessor``;
+  /// uncompressed payloads use a lazily created ``PcmProcessor`` with its
+  /// default bandwidth setting. Each call creates a task and returns without
+  /// waiting for conversion or enqueueing. Calls are accepted even when the
+  /// engine is not active, and separately scheduled tasks do not provide a
+  /// documented payload-order guarantee.
+  ///
+  /// - Parameters:
+  ///   - payloadData: Bytes of one compressed or uncompressed audio payload.
+  ///   - isCompressed: True for Opus; false for PCM. The default is true.
   public func audioProcessor(_ payloadData: [UInt8], _ isCompressed: Bool = true) {
     
     if isCompressed {

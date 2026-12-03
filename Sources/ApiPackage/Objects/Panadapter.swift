@@ -8,12 +8,17 @@
 
 import Foundation
 
+/// Observable state for a panadapter display reported by the radio.
+///
+/// Status messages update this main-actor model. Static command helpers
+/// construct protocol text and do not themselves send commands.
 @MainActor
 @Observable
 public final class Panadapter: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
+  /// Creates a Panadapter with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
@@ -21,6 +26,12 @@ public final class Panadapter: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
   
+  /// Creates, updates, or removes the matching object in the API model.
+  ///
+  /// The first key is parsed as a hexadecimal stream ID. When `inUse` is true,
+  /// remaining properties are applied to an existing or new object; otherwise
+  /// the matching object is removed. An invalid ID is ignored. The input must
+  /// be nonempty because the first element is accessed without a bounds check.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
     
     // get the id
@@ -79,6 +90,9 @@ public final class Panadapter: Identifiable {
   
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
+  /// Applies recognized radio status properties, logging unknown keys.
+  ///
+  /// - Parameter properties: Status key/value pairs for this object.
   public func parse(_ properties: KeyValuesArray) {
     for property in properties {
       // check for unknown Keys
@@ -247,6 +261,7 @@ public final class Panadapter: Identifiable {
     
   public let daxIqChoices = Radio.kDaxIqChannels
 
+  /// Status property names and their wire-protocol keys.
   public enum Property: String {
     //   NOTE: the Radio sends these tokens to the API
     case antList                    = "ant_list"
@@ -336,6 +351,7 @@ public final class Panadapter: Identifiable {
    "display pan set 0x" + _streamID.ToString("X") + " loopb=" + Convert.ToByte(_loopB)
    */
   
+  /// Builds a `display pan set` protocol command; it does not send it.
   public static func set(id: UInt32, property: Property, value: String) -> String {
     "display pan set \(id.hex) \(property.rawValue)=\(value)"
   }
