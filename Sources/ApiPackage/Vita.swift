@@ -82,7 +82,7 @@ public struct Vita: Sendable {
     var vita = Vita()
 
     return data.withUnsafeBytes { rawBuf -> Vita? in
-      guard let base = rawBuf.baseAddress else { return nil }
+        guard rawBuf.baseAddress != nil else { return nil }
 
       // Load header safely
       let header = rawBuf.load(fromByteOffset: 0, as: VitaHeader.self)
@@ -455,6 +455,7 @@ extension Vita {
 // ----------------------------------------------------------------------------
 // MARK: - Protocols
 
+@MainActor
 public protocol StreamProcessor: AnyObject {
   func streamProcessor(_ vita: Vita) async
 }

@@ -11,7 +11,7 @@ import SwiftUI
 import CocoaAsyncSocket
 import JWTDecode
 
-public struct SmartlinkAuthConfig {
+public struct SmartlinkAuthConfig: Sendable {
   public let domain: URL
   public let clientId: String
   public let authenticateURL: URL
@@ -283,11 +283,10 @@ extension ListenerSmartlink: GCDAsyncSocketDelegate {
     apiLog(.debug, "Smartlink Listener: TCP Socket didConnectToHost <\(host):\(port)>")
     
     // initiate a secure (TLS) connection to the Smartlink server
-    var tlsSettings = [String : NSObject]()
-    tlsSettings[kCFStreamSSLPeerName as String] = kSmartlinkHost as NSObject
-    
-    Task {
-      await startTLS(tlsSettings)
+    Task { @MainActor in
+      var tlsSettings = [String : NSObject]()
+      tlsSettings[kCFStreamSSLPeerName as String] = kSmartlinkHost as NSObject
+      startTLS(tlsSettings)
       apiLog(.debug, "Smartlink Listener: TLS Socket connection initiated")
       await MainActor.run { _state = .tlsSecuring }
     }

@@ -7,6 +7,8 @@
 
 import Foundation
 
+import AudioPackage
+
 public enum StreamType: String {
   case daxIqStream = "dax_iq"
   case daxMicAudioStream = "dax_mic"
@@ -41,6 +43,7 @@ public enum VitaType: String {
   case waterfall
 }
 
+@MainActor
 final public class StreamModel: StreamProcessor, ObservableObject {
   // ----------------------------------------------------------------------------
   // MARK: - initialization
@@ -73,7 +76,7 @@ final public class StreamModel: StreamProcessor, ObservableObject {
 //  public var daxMicAudioStream: DaxMicAudioStream?
 //  public var daxTxAudioStream: DaxTxAudioStream?
   public var meterStream: MeterStream?
-//  public var remoteRxAudioStream: RemoteRxAudioStream?
+  public var rxAudioOutput: RxAudioOutput?
 //  public var remoteTxAudioStream: RemoteTxAudioStream?
 
 //  // collection streams
@@ -121,9 +124,7 @@ final public class StreamModel: StreamProcessor, ObservableObject {
       meterStream?.streamProcessor(vita)
       
     case .opus:
-//      if remoteRxAudioStream == nil { remoteRxAudioStream = RemoteRxAudioStream(vita.streamId) }
-//      await remoteRxAudioStream?.streamProcessor(vita)
-      break
+      await rxAudioOutput?.audioProcessor(vita.payloadData)
       
     default:
 //      apiLog(.debug, "StreamModel: unknown Vita class code: \(vita.classCode.description()) Stream Id = \(vita.streamId.hex)") 
@@ -217,3 +218,4 @@ final public class StreamModel: StreamProcessor, ObservableObject {
    "stream create type=remote_audio_tx"
    */
 }
+

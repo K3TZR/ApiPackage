@@ -10,6 +10,7 @@ import Foundation
 
 ///  UDP Stream Class implementation
 ///      manages all Udp communication with a Radio
+@MainActor
 public final class Udp: NSObject {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
@@ -21,10 +22,6 @@ public final class Udp: NSObject {
     
   public func setDelegate(_ delegate: StreamProcessor) {
     _delegate = delegate
-    // get an IPV4 socket
-    _socket = GCDAsyncUdpSocket(delegate: self, delegateQueue: _receiveQ)
-    _socket.setIPv4Enabled(true)
-    _socket.setIPv6Enabled(false)
   }
   
   // ----------------------------------------------------------------------------
@@ -40,6 +37,25 @@ public final class Udp: NSObject {
   /// - Returns: receivePort, sendPort tuple
 //  public func bind(_ isWan: Bool, _ publicIp: String, _ requiresHolePunch: Bool, _ holePunchPort: Int, _ publicUdpPort: Int?) -> (UInt16, UInt16)? {
   public func bind(_ packet: Packet) throws -> (UInt16, UInt16)? {
+    // Each binding owns a bounded stream. On overflow the oldest queued
+    // packet is dropped; disconnect discards queued packets for that binding.
+    stopPacketDelivery()
+    _socket?.close()
+    let (packets, continuation) = AsyncStream<Vita>.makeStream(bufferingPolicy: .bufferingNewest(256))
+    let socketDelegate = UdpSocketDelegate(continuation: continuation)
+    _socketDelegate = socketDelegate
+    _packetContinuation = continuation
+    _socket = GCDAsyncUdpSocket(delegate: socketDelegate, delegateQueue: _receiveQ)
+    _socket.setIPv4Enabled(true)
+    _socket.setIPv6Enabled(false)
+    let delegate = _delegate
+    _packetTask = Task { @MainActor [weak delegate] in
+      for await packet in packets {
+        guard !Task.isCancelled, let delegate else { break }
+        await delegate.streamProcessor(packet)
+      }
+    }
+
     var success               = false
     var portToUse             : UInt16 = 0
     var tries                 = kMaxBindAttempts
@@ -89,6 +105,8 @@ public final class Udp: NSObject {
       return (_receivePort, sendPort)
       
     } else {
+      stopPacketDelivery()
+      _socket.close()
       throw ApiError.udpBind
     }
   }
@@ -108,9 +126,10 @@ public final class Udp: NSObject {
   /// Unbind from the UDP port
   public func unbind() {
     _isBound = false
+    stopPacketDelivery()
     
     // tell the receive socket to close
-    _socket.close()
+    _socket?.close()
     
     _statusStream( UdpStatus(.didUnBind, receivePort: _receivePort, sendPort: sendPort, error: nil ))
   }
@@ -119,7 +138,7 @@ public final class Udp: NSObject {
   /// - Parameters:
   ///   - data: data to send encoded as a Data
   public func send(_ data: Data) {
-    _socket.send(data, toHost: sendIp, port: sendPort, withTimeout: -1, tag: 0)
+    _socket?.send(data, toHost: sendIp, port: sendPort, withTimeout: -1, tag: 0)
   }
   
   /// Send a command String (as Data) to the Radio using UDP on the current ip & port
@@ -140,6 +159,16 @@ public final class Udp: NSObject {
   private var _statusStream: (UdpStatus) -> Void = { _ in }
   
   private var _delegate: StreamProcessor?
+  private var _socketDelegate: UdpSocketDelegate?
+  private var _packetContinuation: AsyncStream<Vita>.Continuation?
+  private var _packetTask: Task<Void, Never>?
+
+  private func stopPacketDelivery() {
+    _packetContinuation?.finish()
+    _packetContinuation = nil
+    _packetTask?.cancel()
+    _packetTask = nil
+  }
   private var _isBound = false
   private var _receivePort: UInt16 = 0
 //  private let _receiveQ = DispatchQueue(label: "UdpStream.ReceiveQ", qos: .userInteractive)
@@ -149,32 +178,19 @@ public final class Udp: NSObject {
   private let kMaxBindAttempts = 20
 }
 
-// ----------------------------------------------------------------------------
-// MARK: - GCDAsyncUdpSocketDelegate
+// The socket invokes this delegate on its serial receive queue. AsyncStream's
+// continuation is safe to yield from that queue and preserves its packet order.
+private final class UdpSocketDelegate: NSObject, GCDAsyncUdpSocketDelegate {
+  private let continuation: AsyncStream<Vita>.Continuation
 
-extension Udp: GCDAsyncUdpSocketDelegate {
-  
-  /// Udp did receive
-  /// - Parameters:
-  ///   - sock: the socket
-  ///   - data: incoming data encoded as a Data
-  ///   - address: the from address
-  ///   - filterContext: a filter context
-  public func udpSocket(_ sock: GCDAsyncUdpSocket, didReceive data: Data, fromAddress address: Data, withFilterContext filterContext: Any?) {
-    if let vita = Vita.decode(from: data) {
-      Task {
-        await _delegate?.streamProcessor(vita)
-      }
-    }
+  init(continuation: AsyncStream<Vita>.Continuation) {
+    self.continuation = continuation
   }
-  
-  /// Udp did not send
-  /// - Parameters:
-  ///   - sock: the socket
-  ///   - tag: the message tag
-  ///   - error: an error (if any)
-  public func udpSocket(_ sock: GCDAsyncUdpSocket, didNotSendDataWithTag tag: Int, dueToError error: Error?) {
-    // FIXME:
+
+  func udpSocket(_ sock: GCDAsyncUdpSocket, didReceive data: Data, fromAddress address: Data, withFilterContext filterContext: Any?) {
+    if let vita = Vita.decode(from: data) {
+      continuation.yield(vita)
+    }
   }
 }
 

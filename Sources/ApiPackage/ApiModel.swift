@@ -1010,7 +1010,7 @@ public class ApiModel: TcpProcessor {
   
   private func timeoutStart() {
     // Create the timer’s dispatch source
-    _timeoutTimer = DispatchSource.makeTimerSource()
+    _timeoutTimer = DispatchSource.makeTimerSource(queue: .main)
     
     // Setup the timer
     _timeoutTimer!.schedule(deadline: .now(), repeating: .seconds(_broadcastCheckInterval))

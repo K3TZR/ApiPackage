@@ -157,7 +157,6 @@ extension ApiModel {
   }
   
   public func panadapterSet(_ id: UInt32, _ property: Panadapter.Property, _ value: String) {
-    var adjustedValue = value
     
     //    if property == .rxAnt { adjustedValue = apiModel.stdAntennaName(value) }
     

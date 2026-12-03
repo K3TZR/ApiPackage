@@ -21,9 +21,11 @@ private final class ListenerLocalSocketDelegate: NSObject, GCDAsyncUdpSocketDele
                   didReceive data: Data,
                   fromAddress address: Data,
                   withFilterContext filterContext: Any?) {
+        let actor = actor
         Task { await actor?.didReceive(data: data, address: address) }
     }
     func udpSocket(_ sock: GCDAsyncUdpSocket, didCloseWithError error: Error?) {
+        let actor = actor
         Task { await actor?.didCloseWithError(error: error) }
     }
 }
@@ -39,7 +41,7 @@ actor ListenerLocalActor: NSObject {
   
   /// A closure to be called on data reception.
   /// This closure runs on the MainActor.
-  var onReceiveData: ((Data, Data) -> Void)?
+  var onReceiveData: (@MainActor @Sendable (Data, Data) -> Void)?
   
   /// Initializes the UDP socket and configures it.
   override init() {
@@ -107,7 +109,7 @@ actor ListenerLocalActor: NSObject {
     }
   }
   
-  func setOnReceiveData(_ closure: ((Data, Data) -> Void)?) async {
+  func setOnReceiveData(_ closure: (@MainActor @Sendable (Data, Data) -> Void)?) async {
     self.onReceiveData = closure
   }
 }
@@ -131,8 +133,8 @@ public final class ListenerLocal: NSObject, ObservableObject {
     
     Task { [weak self] in
       guard let self = self else { return }
-      await self.socketActor.setOnReceiveData { data, _ in
-        self.handleReceivedData(data)
+      await self.socketActor.setOnReceiveData { [weak self] data, _ in
+        self?.handleReceivedData(data)
       }
     }
   }

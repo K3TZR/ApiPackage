@@ -7,6 +7,7 @@
 
 import Foundation
 
+@MainActor
 final public class MeterStream {
   
   public init(_ id: UInt32, apiModel: ApiModel) {
@@ -63,12 +64,12 @@ final public class MeterStream {
           
           Task {
             // find the meter (if present) & update it
-            if let meter = await api.meters.first(where: {$0.id == id}) {
+            if let meter = api.meters.first(where: {$0.id == id}) {
               let newValue = Int16(bitPattern: value)
 //              let previousValue = meter.value
               
               // check for unknown Units
-              guard let token = await MeterUnits(rawValue: meter.units) else {
+              guard let token = MeterUnits(rawValue: meter.units) else {
                 //      // log it and ignore it
                 //      _log("Meter \(desc) \(description) \(group) \(name) \(source): unknown units - \(units))", .warning, #function, #file, #line)
                 return
@@ -91,7 +92,7 @@ final public class MeterStream {
               }
               // did it change?
 //              if adjNewValue != previousValue {
-              await meter.setValue(adjNewValue)
+              meter.setValue(adjNewValue)
 //              }
             }
           }
