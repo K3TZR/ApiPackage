@@ -40,7 +40,7 @@ public actor RxAudioOutput {
   // MARK: - Public properties
   
   public var active = false
-  public var streamId: UInt32?
+//  public var streamId: UInt32?
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static properties
@@ -73,79 +73,77 @@ public actor RxAudioOutput {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
-  public init(_ streamId: UInt32) {
-    self.streamId = streamId
+//  public init(_ streamId: UInt32) {
+//    self.streamId = streamId
+    public init() {
     _ringBuffer = RingBuffer(_ringBufferAsbd)
-    _opusProcessor = OpusProcessor(_ringBufferAsbd, _ringBuffer)
-    _pcmProcessor = PcmProcessor(_ringBufferAsbd, _ringBuffer)
+//    _opusProcessor = OpusProcessor(_ringBufferAsbd, _ringBuffer)
+//    _pcmProcessor = PcmProcessor(_ringBufferAsbd, _ringBuffer)
   }
   
   // ----------------------------------------------------------------------------
   // MARK: - Public methods
   
-  public func start() {
-    
-    // empty the Ring Buffer
-//    Task {
-      self._ringBuffer.clear()
-      
-      //    Task {
-      //      let availableFrames = await _ringBuffer.availableFrames()
-      //      log.debug("RxAudioPlayer start: available frames = \(availableFrames)")
-      //    }
-      
-      // create the Audio Source for the Engine (i.e. data from the Ring Buffer)
-      _srcNode = AVAudioSourceNode { _, _, frameCount, audioBufferList -> OSStatus in
-        // retrieve the requested number of frames
-        self._ringBuffer.deque(audioBufferList, frameCount)
-        return noErr
-      }
-      
-      // setup the Engine
-      _engine.attach(_srcNode)
-      _engine.connect(_srcNode,
-                      to: _engine.mainMixerNode,
-                      format: AVAudioFormat(commonFormat: .pcmFormatFloat32,
-                                            sampleRate: RxAudioOutput.sampleRate,
-                                            channels: AVAudioChannelCount(RxAudioOutput.channelCount),
-                                            interleaved: false)!)
-      active = true
-      
-      
-      // start the Engine
-      do {
-        try _engine.start()
-//        log.debug("RxAudioPlayer: audioOutput STARTED")
-      } catch {
-//        log.error("RxAudioPlayer: Failed to start, error = \(error)")
-      }
+  public func start() throws {
+    // Prevent multiple starts
+    guard !active else { return }
+
+    // Empty the Ring Buffer
+    _ringBuffer.clear()
+
+    // Create the Audio Source for the Engine (i.e. data from the Ring Buffer)
+    _srcNode = AVAudioSourceNode { _, _, frameCount, audioBufferList -> OSStatus in
+      // retrieve the requested number of frames
+      self._ringBuffer.deque(audioBufferList, frameCount)
+      return noErr
     }
-//  }
+
+    // Setup the Engine
+    _engine.attach(_srcNode)
+    let format = AVAudioFormat(
+      commonFormat: .pcmFormatFloat32,
+      sampleRate: RxAudioOutput.sampleRate,
+      channels: AVAudioChannelCount(RxAudioOutput.channelCount),
+      interleaved: false
+    )!
+    _engine.connect(_srcNode, to: _engine.mainMixerNode, format: format)
+
+    // Start the Engine
+    try _engine.start()
+    active = true
+  }
   
   public func stop() {
-    // stop processing
-//    log.debug("RxAudioPlayer: audioOutput STOPPED")
+    guard active else { return }
+
+    // Stop processing
     _engine.stop()
 
-//    Task {
-//      let availableFrames = await _ringBuffer.availableFrames()
-//      log.debug("RxAudioPlayer stop: available frames = \(availableFrames)")
-//    }
+    // Detach and clear source node
+    if let node = _srcNode {
+      _engine.detach(node)
+      _srcNode = nil
+    }
+
+    active = false
   }
   
   // ----------------------------------------------------------------------------
   // MARK: - Public Audio Processor protocol method
   
   /// Process the UDP Stream Data for RemoteRxAudioStream streams
-  public func audioProcessor(_ vita: Vita) {
+  public func audioProcessor(_ payloadData: [UInt8], _ isCompressed: Bool = true) {
     
-    if vita.classCode == .opus {
+    if isCompressed {
       // OPUS Compressed RemoteRxAudio
-      Task { await _opusProcessor.process(vita.payloadData) }
+      if _opusProcessor == nil { _opusProcessor = OpusProcessor(_ringBufferAsbd, _ringBuffer) }
+      Task { await _opusProcessor.process(payloadData) }
 
     } else {
       // UN-Compressed RemoteRxAudio
-      Task { await _pcmProcessor.process(vita.payloadData) }
+      if _pcmProcessor == nil { _pcmProcessor = PcmProcessor(_ringBufferAsbd, _ringBuffer) }
+      Task { await _pcmProcessor.process(payloadData) }
     }
   }
 }
+

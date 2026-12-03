@@ -22,12 +22,12 @@ final public actor OpusProcessor {
     opusBuffer = AVAudioCompressedBuffer(format: AVAudioFormat(streamDescription: &self.opusAsbd)!, packetCapacity: 1, maximumPacketSize: RxAudioOutput.frameCountOpus)
     
     // PCM Float32, Host, 2 Channel, interleaved
-    interleavedBuffer = AVAudioPCMBuffer(pcmFormat: AVAudioFormat(streamDescription: &self.interleavedAsbd)!, frameCapacity: UInt32(RxAudioOutput.frameCountOpus * RxAudioOutput.channelCount))!
-    interleavedBuffer.frameLength = interleavedBuffer.frameCapacity
+    interleavedBuffer = AVAudioPCMBuffer(pcmFormat: AVAudioFormat(streamDescription: &self.interleavedAsbd)!, frameCapacity: UInt32(RxAudioOutput.frameCountOpus))!
+    interleavedBuffer.frameLength = UInt32(RxAudioOutput.frameCountOpus)
 
     // PCM Float32, Host, 2 Channel, non-interleaved
-    nonInterleavedBuffer = AVAudioPCMBuffer(pcmFormat: AVAudioFormat(streamDescription: &self.ringBufferAsbd)!, frameCapacity: UInt32(RxAudioOutput.frameCountOpus * RxAudioOutput.channelCount))!
-    nonInterleavedBuffer.frameLength = nonInterleavedBuffer.frameCapacity
+    nonInterleavedBuffer = AVAudioPCMBuffer(pcmFormat: AVAudioFormat(streamDescription: &self.ringBufferAsbd)!, frameCapacity: UInt32(RxAudioOutput.frameCountOpus))!
+    nonInterleavedBuffer.frameLength = UInt32(RxAudioOutput.frameCountOpus)
 
     // ----- Converters -----
     // Opus, UInt8, 2 channel -> PCM, Float32, Host, 2 channel, interleaved
@@ -35,8 +35,8 @@ final public actor OpusProcessor {
                                      to: AVAudioFormat(streamDescription: &self.interleavedAsbd)!)!
     
     // PCM, Float32, Host, 2 channel, interleaved -> PCM, Float32, Host, 2 channel, non-interleaved
-    interleaveConverter = AVAudioConverter(from: AVAudioFormat(streamDescription: &self.interleavedAsbd)!,
-                                           to: AVAudioFormat(streamDescription: &self.ringBufferAsbd)!)!
+    deinterleaveConverter = AVAudioConverter(from: AVAudioFormat(streamDescription: &self.interleavedAsbd)!,
+                                             to: AVAudioFormat(streamDescription: &self.ringBufferAsbd)!)!
   }
 
   // ----------------------------------------------------------------------------
@@ -56,7 +56,7 @@ final public actor OpusProcessor {
   // PCM, Float32, Host, 2 channel, interleaved
   private var interleavedAsbd = AudioStreamBasicDescription(mSampleRate: RxAudioOutput.sampleRate,
                                                             mFormatID: kAudioFormatLinearPCM,
-                                                            mFormatFlags: kAudioFormatFlagIsFloat,
+                                                            mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagsNativeEndian | kAudioFormatFlagIsPacked,
                                                             mBytesPerPacket: UInt32(MemoryLayout<Float>.size * RxAudioOutput.channelCount),
                                                             mFramesPerPacket: 1,
                                                             mBytesPerFrame: UInt32(MemoryLayout<Float>.size * RxAudioOutput.channelCount),
@@ -64,7 +64,7 @@ final public actor OpusProcessor {
                                                             mBitsPerChannel: UInt32(MemoryLayout<Float>.size * 8),
                                                             mReserved: 0)
   
-  private let interleaveConverter: AVAudioConverter
+  private let deinterleaveConverter: AVAudioConverter
   private var interleavedBuffer = AVAudioPCMBuffer()
   private var nonInterleavedBuffer = AVAudioPCMBuffer()
   private var opusBuffer = AVAudioCompressedBuffer()
@@ -77,35 +77,78 @@ final public actor OpusProcessor {
   
   public func process(_ payload: [UInt8]) {
     // copy the payload data into an AVAudioCompressedBuffer
-    if payload.count != 0 {
+    let maxBytes = Int(opusBuffer.maximumPacketSize)
+    let copyCount = min(payload.count, maxBytes)
+    if copyCount > 0 {
       // Valid packet: copy the data and save the count
-      memcpy(opusBuffer.data, payload, payload.count)
-      opusBuffer.byteLength = UInt32(payload.count)
+      memcpy(opusBuffer.data, payload, copyCount)
+      opusBuffer.byteLength = UInt32(copyCount)
       opusBuffer.packetCount = AVAudioPacketCount(1)
       opusBuffer.packetDescriptions![0].mDataByteSize = opusBuffer.byteLength
     } else {
-      // Missed packet: create an empty frame
-      opusBuffer.byteLength = UInt32(payload.count)
+      // Missed or empty/oversized packet: create an empty frame
+      opusBuffer.byteLength = 0
       opusBuffer.packetCount = AVAudioPacketCount(1)
-      opusBuffer.packetDescriptions![0].mDataByteSize = opusBuffer.byteLength
+      opusBuffer.packetDescriptions![0].mDataByteSize = 0
     }
     
     // Convert Opus UInt8 -> PCM Float32, Host, 2 channel, interleaved
     var error: NSError?
+
+    // Prepare a Sendable copy of the compressed payload to avoid capturing non-Sendable pointers in a @Sendable closure.
+    let byteLength = Int(opusBuffer.byteLength)
+    let clampedLength = min(byteLength, Int(RxAudioOutput.frameCountOpus))
+
+    // Copy opus bytes into a Data value, which is Sendable.
+    let opusData: Data = {
+      if clampedLength > 0 {
+        return Data(bytes: opusBuffer.data, count: clampedLength)
+      } else {
+        return Data()
+      }
+    }()
+
+    var opusAsbdCopy = self.opusAsbd
+    let opusFormat = AVAudioFormat(streamDescription: &opusAsbdCopy)!
+
+    var supplied = false
     _ = opusConverter.convert(to: interleavedBuffer, error: &error, withInputFrom: { (_, outputStatus) -> AVAudioBuffer? in
+      if supplied {
+        outputStatus.pointee = .noDataNow
+        return nil
+      }
+      supplied = true
+
+      // Recreate a temporary compressed buffer and fill it from the raw bytes.
+      let temp = AVAudioCompressedBuffer(format: opusFormat, packetCapacity: 1, maximumPacketSize: max(clampedLength, 1))
+      if clampedLength > 0 {
+        opusData.withUnsafeBytes { src in
+          if let srcBase = src.baseAddress {
+            memcpy(temp.data, srcBase, clampedLength)
+          }
+        }
+      }
+      temp.byteLength = UInt32(clampedLength)
+      temp.packetCount = 1
+      temp.packetDescriptions![0].mDataByteSize = temp.byteLength
+
       outputStatus.pointee = .haveData
-      return self.opusBuffer
+      return temp
     })
     
-    // check for decode errors
-//    if error != nil { log.error("OpusProcessor: Opus conversion error: \(error!)") }
+#if DEBUG
+    if let error { print("OpusProcessor: Opus conversion error: \(error)") }
+#endif
     
     do {
-      try interleaveConverter.convert(to: nonInterleavedBuffer, from: interleavedBuffer)
+      try deinterleaveConverter.convert(to: nonInterleavedBuffer, from: interleavedBuffer)
       // append the data to the Ring buffer
-      ringBuffer.enque(nonInterleavedBuffer.mutableAudioBufferList, UInt32(RxAudioOutput.frameCountOpus))
+      ringBuffer.enque(nonInterleavedBuffer.mutableAudioBufferList, nonInterleavedBuffer.frameLength)
     } catch {
-//      log.error("OpusProcessor: Interleave conversion error = \(error)")
+#if DEBUG
+      print("OpusProcessor: Deinterleave conversion error = \(error)")
+#endif
     }
   }
 }
+

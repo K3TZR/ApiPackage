@@ -11,10 +11,7 @@ import Foundation
 
 import RingBufferPackage
 
-// AudioBufferList is protected by TPCircularBuffer logic
-extension UnsafeMutablePointer<AudioBufferList> : @unchecked Sendable { }
-
-final public class RingBuffer {
+final public class RingBuffer: @unchecked Sendable {
 // public actor RingBuffer{
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
