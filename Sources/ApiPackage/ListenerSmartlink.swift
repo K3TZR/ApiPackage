@@ -5,11 +5,49 @@
 //  Created by Douglas Adams on 2/2/25.
 //
 
+import CoreFoundation
 import Foundation
 import SwiftUI
 
 import Network
-import JWTDecode
+
+/// Parses the claims used by SmartLink without verifying the token's signature.
+private struct SmartlinkTokenClaims {
+  let expiration: TimeInterval?
+  let picture: String?
+
+  init?(_ token: String) {
+    let parts = token.components(separatedBy: ".")
+    guard parts.count == 3,
+          Self.jsonObject(parts[0]) != nil,
+          let claims = Self.jsonObject(parts[1]) else { return nil }
+
+    if let value = claims["exp"] as? String {
+      expiration = TimeInterval(value)
+    } else if let value = claims["exp"] as? NSNumber,
+              CFGetTypeID(value) != CFBooleanGetTypeID() {
+      expiration = value.doubleValue
+    } else {
+      expiration = nil
+    }
+    picture = claims["picture"] as? String
+  }
+
+  var expired: Bool {
+    guard let expiration else { return false }
+    return expiration <= Date().timeIntervalSince1970
+  }
+
+  private static func jsonObject(_ part: String) -> [String: Any]? {
+    var base64 = part.replacingOccurrences(of: "-", with: "+")
+      .replacingOccurrences(of: "_", with: "/")
+    let padding = (4 - base64.utf8.count % 4) % 4
+    base64 += String(repeating: "=", count: padding)
+    guard let data = Data(base64Encoded: base64, options: .ignoreUnknownCharacters),
+          let json = try? JSONSerialization.jsonObject(with: data) else { return nil }
+    return json as? [String: Any]
+  }
+}
 
 public struct SmartlinkAuthConfig: Sendable {
   public let domain: URL
@@ -299,8 +337,6 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   private let kKeyUserName        = "username"
   
   private let kDefaultPicture     = "person.fill"
-  private let kClaimPicture       = "picture"
-  private let kClaimEmail         = "email"
 }
 
 // ----------------------------------------------------------------------------
@@ -380,8 +416,8 @@ extension ListenerSmartlink {
   /// - Parameter idToken:        the Id Token
   /// - Returns:                  true / false
   public func isValid(_ idToken: IdToken?) -> Bool {
-    if let token = idToken, let jwt = try? decode(jwt: token) {
-      return jwt.expired == false
+    if let token = idToken, let claims = SmartlinkTokenClaims(token) {
+      return !claims.expired
     }
     return false
   }
@@ -441,14 +477,13 @@ extension ListenerSmartlink {
   /// Update the Smartlink picture and email
   /// - Parameter idToken:    the Id Token
   private func updateClaims(from idToken: IdToken?) {
-    if let idToken = idToken, let jwt = try? decode(jwt: idToken) {
+    if let idToken = idToken, let claims = SmartlinkTokenClaims(idToken) {
       Task { [weak self] in
         guard let self else { return }
-        let image = await self.getImage(jwt.claim(name: kClaimPicture).string)
+        let image = await self.getImage(claims.picture)
         await MainActor.run { self._smartlinkImage = image }
       }
     }
-    //      settingModel.shared.smartlinkUser = jwt.claim(name: kClaimEmail).string ?? ""
   }
   
   

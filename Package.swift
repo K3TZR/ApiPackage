@@ -13,16 +13,11 @@ let package = Package(
       .library(name: "RingBufferPackage", targets: ["RingBufferPackage"]),
     ],
     
-    dependencies: [
-      .package(url: "https://github.com/auth0/JWTDecode.swift", from: "3.2.0"),
-    ],
-    
     // --------------- Modules ---------------
     targets: [
       // ApiPackage
       .target( name: "ApiPackage", dependencies: [
         .target(name: "AudioPackage"),
-        .product(name: "JWTDecode", package: "JWTDecode.swift"),
       ]),
 
        // AudioPackage
