@@ -281,8 +281,14 @@ public class ApiModel: TcpProcessor {
     self.testDelegate = testDelegate
     
     if let radio = radios.first(where: {$0.id == selection.radioId} ) {
+      if radio.packet.source == .smartlink {
+        guard let listenerSmartlink else { throw ApiError.connection }
+        _wanHandle = try await listenerSmartlink.smartlinkConnect(for: radio.packet.serial, holePunchPort: radio.packet.negotiatedHolePunchPort)
+        apiLog(.debug, "ApiModel: wanHandle received")
+      }
+
       try _tcp.connect(radio.packet)
-      apiLog(.debug, "ApiModel: Tcp connection established")
+      apiLog(.debug, "ApiModel: TCP connection started")
       
       if selection.disconnectHandle != nil {
         // pending disconnect
@@ -295,11 +301,6 @@ public class ApiModel: TcpProcessor {
       
       // is this a Wan connection?
       if radio.packet.source == .smartlink {
-        // YES, send Wan Connect message & wait for the reply
-        _wanHandle = try await self.listenerSmartlink?.smartlinkConnect(for: radio.packet.serial, holePunchPort: radio.packet.negotiatedHolePunchPort)
-        if _wanHandle == nil { throw ApiError.connection }
-        apiLog(.debug, "ApiModel: wanHandle received")
-        
         // send Wan Validate & wait for the reply
         apiLog(.debug, "ApiModel: Wan validate sent for handle=\(self._wanHandle!)")
         let replyComponents = await sendTcpAwaitReply("wan validate handle=\(_wanHandle!)")
@@ -428,7 +429,10 @@ public class ApiModel: TcpProcessor {
   ///   - discoveryData: Original discovery bytes, when available.
   public func process(_ source: PacketSource, _ properties: KeyValuesArray, _ discoveryData: Data?) {
     
-    let packet = Packet(source, properties)
+    process(Packet(source, properties), properties, discoveryData)
+  }
+
+  func process(_ packet: Packet, _ properties: KeyValuesArray, _ discoveryData: Data?) {
     let newGuiClients = parseGuiClients(properties)
     
     let name = packet.nickname.isEmpty ? packet.model : packet.nickname

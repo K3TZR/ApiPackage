@@ -358,16 +358,14 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   private func startPinging() {
     if _pingTimer != nil { return }
     // create the timer's dispatch source
-    _pingTimer = DispatchSource.makeTimerSource(queue: _pingQ)
+    _pingTimer = DispatchSource.makeTimerSource(queue: .main)
     
     // Setup the timer
     _pingTimer?.schedule(deadline: .now() + .seconds(10), repeating: .seconds(10))
     
     // set the event handler
     _pingTimer?.setEventHandler { [weak self] in
-      Task { @MainActor [weak self] in
-        self?.sendTlsCommand("ping from client", timeout: -1)
-      }
+      self?.sendTlsCommand("ping from client", timeout: -1)
     }
     // start the timer
     _pingTimer?.resume()
@@ -392,7 +390,6 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   private var _host: String?
   private var _lastName: String?
   private let _apiModel: ApiModel!
-  private let _pingQ = DispatchQueue(label: "SmartlinkListener.pingQ")
   private var _pingTimer: DispatchSourceTimer?
   private var _platform: String?
   private var _previousIdToken: IdToken?
@@ -508,7 +505,7 @@ extension ListenerSmartlink {
         }
         return nil
       } catch {
-        apiLog(.error, "Smartlink Listener: IdToken refresh failed <\(error)>")
+        apiLog(.info, "Smartlink Listener: IdToken refresh failed; login required")
         return nil
       }
     }
@@ -821,19 +818,18 @@ extension ListenerSmartlink {
   ///
   /// Each nonempty entry is parsed locally and its original key/value pairs
   /// are passed to the API model as SmartLink discovery information. The
-  /// temporary packet's inferred port and local-interface values are not
-  /// passed to the model by this method.
+  /// inferred port and local-interface values are passed to the model.
   ///
   /// - Parameter msg: Radio-list text after the message prefix.
   private func parseRadioList(_ msg: String.SubSequence) {
-    var publicTlsPortToUse: Int?
-    var publicUdpPortToUse: Int?
-    
     // Several radios are possible, separate list into its components
     let radioMessages = msg.components(separatedBy: "|")
     
     for message in radioMessages where !message.isEmpty {
-      var packet = Packet(.smartlink, message.keyValuesArray())
+      let properties = message.keyValuesArray()
+      var packet = Packet(.smartlink, properties)
+      var publicTlsPortToUse: Int?
+      var publicUdpPortToUse: Int?
       
       // Prefer manually defined forwarded ports if available
       if let tlsPort = packet.publicTlsPort, let udpPort = packet.publicUdpPort {
@@ -861,7 +857,7 @@ extension ListenerSmartlink {
       }
       
       // Process the packet
-      _apiModel?.process(.smartlink, message.keyValuesArray(), nil)
+      _apiModel?.process(packet, properties, nil)
       
       // Log the parsed packet
       let nickname = packet.nickname

@@ -48,8 +48,8 @@ public final class Tcp: @unchecked Sendable {
   /// Creates a TCP manager without starting a connection.
   ///
   /// - Parameter timeout: Delay in seconds before cancelling a connection that
-  ///   has not reached the ready state. The default is 0.5 seconds.
-  public init(timeout: Double = 0.5) {
+  ///   has not reached the ready state. The default is 8 seconds.
+  public init(timeout: Double = 8) {
     self.timeout = timeout
   }
 
@@ -128,6 +128,8 @@ public final class Tcp: @unchecked Sendable {
         self.connectedHost = packet.publicIp
         self.lock.unlock()
         self.receive(from: newConnection)
+      case .waiting(let error):
+        apiLog(.debug, "Tcp: connection waiting: \(error)")
       case .failed(let error):
         apiLog(.error, "Tcp: connection failed: \(error)")
       default:
@@ -138,6 +140,7 @@ public final class Tcp: @unchecked Sendable {
     queue.asyncAfter(deadline: .now() + timeout) { [weak newConnection] in
       guard let newConnection else { return }
       if case .ready = newConnection.state { return }
+      apiLog(.debug, "Tcp: connection timed out")
       newConnection.cancel()
     }
   }
