@@ -134,12 +134,8 @@ public actor RxAudioOutput {
     // Empty the Ring Buffer
     _ringBuffer.clear()
 
-    // Create the Audio Source for the Engine (i.e. data from the Ring Buffer)
-    _srcNode = AVAudioSourceNode { _, _, frameCount, audioBufferList -> OSStatus in
-      // retrieve the requested number of frames
-      self._ringBuffer.deque(audioBufferList, frameCount)
-      return noErr
-    }
+    // The render callback runs on an audio thread, outside this actor.
+    _srcNode = Self.makeSourceNode(ringBuffer: _ringBuffer)
 
     // Setup the Engine
     _engine.attach(_srcNode)
@@ -156,6 +152,13 @@ public actor RxAudioOutput {
     active = true
   }
   
+  private nonisolated static func makeSourceNode(ringBuffer: RingBuffer) -> AVAudioSourceNode {
+    AVAudioSourceNode { _, _, frameCount, audioBufferList in
+      ringBuffer.deque(audioBufferList, frameCount)
+      return noErr
+    }
+  }
+
   /// Stops the engine and detaches the source node when marked active.
   ///
   /// If ``active`` is false, this method does nothing. It does not clear
