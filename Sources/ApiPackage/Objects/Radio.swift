@@ -279,6 +279,11 @@ public final class Radio: Identifiable, Equatable {
     switch property {
       
     case .alpha:                    alpha = value.bValue                               //
+    case .cwDecodeAvailable:        cwDecodeAvailable = value.bValue
+    case .debugFakePaOvertemp:      debugFakePaOvertemp = value.bValue
+    case .debugFakePaSwrFault:      debugFakePaSwrFault = value.bValue
+    case .dns:                      dns = value
+    case .iaruRegion:               iaruRegion = value.iValue
     case .antList:                  antList = value.valuesArray()
     case .atuPresent:               atuPresent = value.bValue
     case .autoSave:                 autoSave = value.bValue
@@ -397,6 +402,11 @@ public final class Radio: Identifiable, Equatable {
   
   public var addressType = "DHCP"
   public internal(set) var alpha = false
+  public internal(set) var cwDecodeAvailable = false
+  public internal(set) var debugFakePaOvertemp = false
+  public internal(set) var debugFakePaSwrFault = false
+  public internal(set) var dns = ""
+  public internal(set) var iaruRegion = 0
   public internal(set) var calFreq: Hz = 0
   public internal(set) var freqErrorPpb = 0
   public internal(set) var mox = false
@@ -494,6 +504,11 @@ public final class Radio: Identifiable, Equatable {
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case alpha
+    case cwDecodeAvailable = "cw_decode_available"
+    case debugFakePaOvertemp = "debug_fake_pa_overtemp"
+    case debugFakePaSwrFault = "debug_fake_pa_swr_fault"
+    case dns
+    case iaruRegion = "iaru_region"
     case antList                  = "ant_list"
     case atuPresent               = "atu_present"
     case autoSave                 = "auto_save"

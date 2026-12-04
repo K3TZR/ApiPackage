@@ -84,7 +84,9 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
     case .guiClientStations:          guiClientStations = value.replacingOccurrences(of: "\u{7F}", with: "").valuesArray(delimiter: ",")
     case .inUseHost, .inUseHostWan:   inUseHost = value
     case .inUseIp, .inUseIpWan:       inUseIp = value
+    case .isSystemModel:              isSystemModel = value.bValue
     case .licensedClients:            licensedClients = value.iValue
+    case .licenseIsUnknown:           licenseIsUnknown = value.bValue
     case .maxLicensedVersion:         maxLicensedVersion = value
     case .maxPanadapters:             maxPanadapters = value.iValue
     case .maxSlices:                  maxSlices = value.iValue
@@ -101,6 +103,7 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
     case .requiresAdditionalLicense:  requiresAdditionalLicense = value.bValue
     case .serial:                     serial = value
     case .status:                     status = value
+    case .turfRegion:                 turfRegion = value
     case .upnpSupported:              upnpSupported = value.bValue
     case .version:                    version = value
     case .wanConnected:               wanConnected = value.bValue
@@ -156,9 +159,13 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
   /// Reported host currently using the radio, from the local or WAN key.
   public var inUseHost = ""                         //  X     X
   /// Reported IP currently using the radio, from the local or WAN key.
-  public var inUseIp = ""                           //  X     X
+  public var inUseIp = ""
+  ///
+  public var isSystemModel = false                  //  X     X
   /// Number of licensed clients reported by discovery.
-  public var licensedClients = 0                    //  X
+  public var licensedClients = 0
+  ///
+  public var licenseIsUnknown = false               //  X
   /// Maximum licensed software version as reported text.
   public var maxLicensedVersion = ""                //  X     X
   /// Maximum panadapter count reported by discovery.
@@ -191,6 +198,8 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
   public var serial = ""                            //  X     X
   /// Radio status text reported by discovery.
   public var status = ""                            //  X     X
+  /// Radio region text reported by discovery.
+  public var turfRegion = ""                      //  X     X
   /// Whether SmartLink reports UPnP support.
   public var upnpSupported = false                  //        X
   /// Radio software version as reported text.
@@ -221,8 +230,10 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
     case inUseHostWan               = "inusehost"
     case inUseIp                    = "inuse_ip"
     case inUseIpWan                 = "inuseip"
+    case isSystemModel              = "is_system_model"
     case lastSeen                   = "last_seen"
     case licensedClients            = "licensed_clients"
+    case licenseIsUnknown           = "license_is_unknown"
     case maxLicensedVersion         = "max_licensed_version"
     case maxPanadapters             = "max_panadapters"
     case maxSlices                  = "max_slices"
@@ -241,6 +252,7 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
     case requiresAdditionalLicense  = "requires_additional_license"
     case serial                     = "serial"
     case status
+    case turfRegion                 = "turf_region"
     case upnpSupported              = "upnp_supported"
     case version                    = "version"
     case wanConnected               = "wan_connected"

@@ -140,6 +140,7 @@ public final class Panadapter: Identifiable {
     case .maxDbm:                   maxDbm = min(value.cgValue, Panadapter.dbmMax)
     case .minBw:                    minBw = value.mhzToHz
     case .minDbm:                   minDbm = max(value.cgValue, Panadapter.dbmMin)
+    case .noiseFloorRange:          noiseFloorRange = value.dValue
     case .noiseFloorPosition:       noiseFloorPosition = value.iValue
     case .noiseFloorPositionEnable: noiseFloorPositionEnable = value.bValue
     case .preamp:                   preamp = value
@@ -246,6 +247,7 @@ public final class Panadapter: Identifiable {
   public var loggerDisplayRadioNumber: Int = 0
   public var loopAEnabled: Bool = false
   public var loopBEnabled: Bool = false
+  public var noiseFloorRange: Double = 0
   public var noiseFloorPosition = 0
   public var noiseFloorPositionEnable = false
   public var maxDbm: CGFloat = 0
@@ -282,6 +284,7 @@ public final class Panadapter: Identifiable {
     case minBw                      = "min_bw"
     case minDbm                     = "min_dbm"
     case noiseFloorPositionEnable   = "noise_floor_position_enable"
+    case noiseFloorRange            = "noise_floor_range"
     case noiseFloorPosition         = "noise_floor_position"
     case preamp                     = "pre"
     case rfGain                     = "rfgain"

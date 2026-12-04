@@ -117,6 +117,7 @@ public final class BandSetting: Identifiable {
     case .tx1Enabled:       tx1Enabled = value.bValue
     case .tx2Enabled:       tx2Enabled = value.bValue
     case .tx3Enabled:       tx3Enabled = value.bValue
+    case .tuneTxSuppress:   tuneTxSuppress = value.bValue
     }
   }
 
@@ -136,6 +137,8 @@ public final class BandSetting: Identifiable {
   public var tx1Enabled: Bool = false
   public var tx2Enabled: Bool = false
   public var tx3Enabled: Bool  = false
+  /// Suppresses TX1–TX3 during tune while retaining them for MOX.
+  public var tuneTxSuppress: Bool = false
   
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
@@ -151,6 +154,7 @@ public final class BandSetting: Identifiable {
     case tx1Enabled         = "tx1_enabled"
     case tx2Enabled         = "tx2_enabled"
     case tx3Enabled         = "tx3_enabled"
+    case tuneTxSuppress     = "tune_tx_suppress"   // neu in SmartSDR 4.3.19 (FlexLib: TxBandSettings.IsTuneTxSuppressEnabled)
     
     case name               = "band_name"
   }
@@ -175,6 +179,7 @@ public final class BandSetting: Identifiable {
    "interlock bandset {BandId} tx1_enabled={Convert.ToByte(_isRcaTx1Enabled)}"
    "interlock bandset {BandId} tx2_enabled={Convert.ToByte(_isRcaTx2Enabled)}"
    "interlock bandset {BandId} tx3_enabled={Convert.ToByte(_isRcaTx3Enabled)}"
+   "interlock bandset {BandId} tune_tx_suppress={Convert.ToByte(_isTuneTxSuppressEnabled)}"   (4.3.19)
    */
 
   public static func set(id: UInt32, property: Property, value: String) -> String {

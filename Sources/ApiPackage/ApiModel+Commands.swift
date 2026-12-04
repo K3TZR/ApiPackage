@@ -275,6 +275,8 @@ extension ApiModel {
       break   // FIXME:
       
       // not sendable
+    case .cwDecodeAvailable, .debugFakePaOvertemp, .debugFakePaSwrFault, .dns, .iaruRegion:
+      break
     case .alpha, .atuPresent, .bandPersistenceEnabled, .chassisSerial, .daxIqAvailable:
       break
     case .daxIqCapacity, .flexControlEnabled, .frontSpeakerMute, .gateway, .gnss, .headphoneGain, .headphoneMute:

@@ -505,6 +505,10 @@ extension Vita {
   public enum ClassCode: UInt16, Sendable {    // Packet Class Codes
     case daxAudio          = 0x03e3
     case daxAudioReducedBw = 0x0123
+    case daxAudio48Float   = 0x03e4   // 22.11.2026 ergänzt (FlexLib 4.3.19): DAX-Audio Fließkomma 48 kHz
+    case daxAudio96Float   = 0x03e5   //   … Fließkomma 96 kHz
+    case daxAudio48Int16   = 0x0124   //   … int16 48 kHz
+    case daxAudio96Int16   = 0x0125   //   … int16 96 kHz
     case daxIq24           = 0x02e3
     case daxIq48           = 0x02e4
     case daxIq96           = 0x02e5
@@ -519,6 +523,10 @@ extension Vita {
       switch self {
       case .daxAudio:          return "DaxAudio"
       case .daxAudioReducedBw: return "DaxAudioReducedBw"
+      case .daxAudio48Float:   return "DaxAudio48Float"
+      case .daxAudio96Float:   return "DaxAudio96Float"
+      case .daxAudio48Int16:   return "DaxAudio48Int16"
+      case .daxAudio96Int16:   return "DaxAudio96Int16"
       case .daxIq24:           return "DaxIq24"
       case .daxIq48:           return "DaxIq48"
       case .daxIq96:           return "DaxIq96"

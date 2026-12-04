@@ -96,6 +96,7 @@ public final class Interlock {
     case .timeout:          timeout = value.iValue
     case .txAllowed:        txAllowed = value.bValue
     case .txClientHandle:   txClientHandle = value.handle ?? 0
+    case .tuneTxSuppress:   tuneTxSuppress = value.bValue
     case .txDelay:          txDelay = value.iValue
     case .tx1Delay:         tx1Delay = value.iValue
     case .tx1Enabled:       tx1Enabled = value.bValue
@@ -122,6 +123,7 @@ public final class Interlock {
   public var timeout = 0
   public var txAllowed = false
   public var txClientHandle: UInt32 = 0
+  public var tuneTxSuppress = false
   public var txDelay = 0
   public var tx1Enabled = false
   public var tx1Delay = 0
@@ -145,6 +147,7 @@ public final class Interlock {
     case timeout
     case txAllowed          = "tx_allowed"
     case txClientHandle     = "tx_client_handle"
+    case tuneTxSuppress     = "tune_tx_suppress"
     case txDelay            = "tx_delay"
     case tx1Enabled         = "tx1_enabled"
     case tx1Delay           = "tx1_delay"

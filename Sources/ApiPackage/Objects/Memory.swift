@@ -138,7 +138,7 @@ public final class Memory: Identifiable {
     case .name:                     name = value.replacingOccurrences(of: "\u{7F}", with: "").replacingSpaces()
     case .owner:                    owner = value.replacingOccurrences(of: "\u{7F}", with: "").replacingSpaces()
     case .repeaterOffsetDirection:  offsetDirection = value.replacingOccurrences(of: "\u{7F}", with: "").replacingSpaces()
-    case .repeaterOffset:           offset = value.iValue
+    case .repeaterOffset:           offset = value.dValue   // xSDR64: MHz mit Komma (FlexLib Memory.cs), vorher ganze Zahl
     case .rfPower:                  rfPower = value.iValue
     case .rttyMark:                 rttyMark = value.iValue
     case .rttyShift:                rttyShift = value.iValue
@@ -167,7 +167,7 @@ public final class Memory: Identifiable {
   public var group = ""
   public var mode = ""
   public var name = ""
-  public var offset = 0
+  public var offset: Double = 0   // MHz
   public var offsetDirection = ""
   public var owner = ""
   public var rfPower = 0

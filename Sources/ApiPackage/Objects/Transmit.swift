@@ -125,7 +125,7 @@ public final class Transmit {
     case .cwBreakInEnabled:         cwBreakInEnabled = value.bValue
     case .cwBreakInDelay:           cwBreakInDelay = value.iValue
     case .cwIambicEnabled:          cwIambicEnabled = value.bValue
-    case .cwIambicMode:             cwIambicMode = value.bValue
+    case .cwIambicMode:             cwIambicModeWert = value.iValue; cwIambicMode = value.iValue != 0   // 0 = A, 1 = B, 2 = B streng, 3 = Bug (FlexLib)
     case .cwlEnabled:               cwlEnabled = value.bValue
     case .cwMonitorGain:            cwMonitorGain = value.iValue
     case .cwMonitorPan:             cwMonitorPan = value.iValue
@@ -137,12 +137,14 @@ public final class Transmit {
     case .daxEnabled:               daxEnabled = value.bValue
     case .frequency:                frequency = value.mhzToHz
     case .hwAlcEnabled:             hwAlcEnabled = value.bValue
+    case .maxInternalPaPower:       maxInternalPaPower = value.iValue
     case .maxPowerLevel:            maxPowerLevel = value.iValue
     case .meterInRxEnabled:         meterInRxEnabled = value.bValue
     case .micAccEnabled:            micAccEnabled = value.bValue
     case .micBoostEnabled:          micBoostEnabled = value.bValue
     case .micBiasEnabled:           micBiasEnabled = value.bValue
     case .micLevel:                 micLevel = value.iValue
+    case .pttMicOverride:           pttMicOverride = value.bValue
     case .micSelection:             micSelection = value
     case .mox:                      mox = value.bValue
     case .rawIqEnabled:             rawIqEnabled = value.bValue
@@ -179,7 +181,8 @@ public final class Transmit {
   public var cwBreakInDelay = 0
   public var cwBreakInEnabled = false
   public var cwIambicEnabled = false
-  public var cwIambicMode = false
+  public var cwIambicMode = false          // B oder höher (für die Anzeige A/B)
+  public var cwIambicModeWert = 0          // 0 = A, 1 = B, 2 = B streng, 3 = Bug
   public var cwlEnabled = false
   public var cwMonitorGain = 0
   public var cwMonitorPan = 0
@@ -191,12 +194,14 @@ public final class Transmit {
   public var daxEnabled = false
   public var frequency: Hz = 0
   public var hwAlcEnabled = false
+  public var maxInternalPaPower = 0
   public var maxPowerLevel = 0
   public var meterInRxEnabled = false
   public var micAccEnabled = false
   public var micBiasEnabled = false
   public var micBoostEnabled = false
   public var micLevel = 0
+  public var pttMicOverride = false
   public var micSelection = ""
   public var mox = false
   public var rawIqEnabled = false
@@ -244,12 +249,14 @@ public final class Transmit {
     case frequency                = "freq"
     case hwAlcEnabled             = "hwalc_enabled"
     case inhibit                  = "inhibit"
+    case maxInternalPaPower       = "max_internal_pa_power"
     case maxPowerLevel            = "max_power_level"
     case meterInRxEnabled         = "met_in_rx"
     case micAccEnabled            = "mic_acc"                       // "acc"
     case micBoostEnabled          = "mic_boost"                     // "boost"
     case micBiasEnabled           = "mic_bias"                      // "bias"
     case micLevel                 = "mic_level"                     // "miclevel"
+    case pttMicOverride           = "ptt_mic_override"
     case micSelection             = "mic_selection"                 // "input"
     case mox
     case rawIqEnabled             = "raw_iq_enable"

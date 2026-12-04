@@ -158,12 +158,12 @@ public final class Xvtr {
     case .name:         name = String(value.prefix(4))
     case .ifFrequency:  ifFrequency = value.mhzToHz
     case .isValid:      isValid = value.bValue
-    case .loError:      loError = value.iValue
-    case .maxPower:     maxPower = value.iValue
+    case .loError:      loError = value.dValue     // xSDR64: MHz mit Komma (FlexLib Xvtr.cs), vorher ganze Zahl
+    case .maxPower:     maxPower = value.dValue    // xSDR64: dBm mit Komma
     case .order:        order = value.iValue
     case .preferred:    preferred = value.bValue
     case .rfFrequency:  rfFrequency = value.mhzToHz
-    case .rxGain:       rxGain = value.iValue
+    case .rxGain:       rxGain = value.dValue      // xSDR64: dB mit Komma
     case .rxOnly:       rxOnly = value.bValue
     case .twoMeterInt:  twoMeterInt = value.iValue
       
@@ -181,12 +181,12 @@ public final class Xvtr {
   public private(set) var preferred = false
   public private(set) var twoMeterInt = 0
   public private(set) var ifFrequency: Hz = 0
-  public private(set) var loError = 0
+  public private(set) var loError: Double = 0
   public private(set) var name = ""
-  public private(set) var maxPower = 0
+  public private(set) var maxPower: Double = 0
   public private(set) var order = 0
   public private(set) var rfFrequency: Hz = 0
-  public private(set) var rxGain = 0
+  public private(set) var rxGain: Double = 0
   public private(set) var rxOnly = false
   
   /// Status property names and their wire-protocol keys.
