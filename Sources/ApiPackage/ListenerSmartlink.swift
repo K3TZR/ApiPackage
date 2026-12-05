@@ -402,7 +402,7 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   private var _receiveBuffer = Data()
   private var _timeout = 0.0                // seconds
   private var _user: String?
-  private var _wanHandle: String?
+  private var wanHandle: String?
   
   private let kSmartlinkHost = "smartlink.flexradio.com"
   private let kSmartlinkPort: UInt16 = 443
@@ -742,7 +742,7 @@ extension ListenerSmartlink {
         
         // NOTE:
         //        Task {
-        //        _listenerModel.statusUpdate(WanStatus(.publicIp, _firstName! + " " + _lastName!, _callsign!, _serial, _wanHandle, _publicIp))
+        //        _listenerModel.statusUpdate(WanStatus(.publicIp, _firstName! + " " + _lastName!, _callsign!, _serial, wanHandle, _publicIp))
         //        }
       }
     }
@@ -782,7 +782,7 @@ extension ListenerSmartlink {
     if _firstName != nil && _lastName != nil && _callsign != nil {
       // NOTE:
       //      Task {
-      //      _listenerModel.statusUpdate(WanStatus(.settings, _firstName! + " " + _lastName!, _callsign!, _serial, _wanHandle, _publicIp))
+      //      _listenerModel.statusUpdate(WanStatus(.settings, _firstName! + " " + _lastName!, _callsign!, _serial, wanHandle, _publicIp))
       //      }
     }
   }
@@ -804,11 +804,11 @@ extension ListenerSmartlink {
       }
       switch token {
         
-      case .handle:         _wanHandle = property.value
+      case .handle:         wanHandle = property.value
       case .serial:         _serial = property.value
       }
     }
-    if let wanHandle = _wanHandle, let _ = _serial {
+    if let wanHandle = wanHandle, let _ = _serial {
       _awaitWanHandle?.resume(returning: wanHandle)
     } else {
       _awaitWanHandle?.resume(throwing: ListenerError.wanConnect)

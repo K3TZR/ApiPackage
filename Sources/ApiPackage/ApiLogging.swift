@@ -8,8 +8,22 @@
 import Foundation
 import os
 
-// ----------------------------------------------------------------------------
-// MARK: - Logger Extension
+/// Asynchronous logging operations used by the API.
+///
+/// Implementations define their own storage, notification, and filtering
+/// behavior. ``ApiLog`` supplies the package's shared implementation.
+public protocol LoggingActor {
+  /// Records a diagnostic message.
+  func debug(_ message: String) async
+  /// Records an informational message.
+  func info(_ message: String) async
+  /// Records a warning message.
+  func warning(_ message: String) async
+  /// Records a property warning associated with a key.
+  func propertyWarning(_ message: String, _ key: String) async
+  /// Records an error message.
+  func error(_ message: String) async
+}
 
 /// Severity and routing choices accepted by ``apiLog(_:_:_:)``.
 ///
@@ -27,6 +41,21 @@ public enum LogLevel: String, Codable {
   /// Error that also produces an error notification.
   case error
 }
+
+extension Notification.Name {
+  /// Posted by the shared logger for warnings and first-seen property warnings.
+  ///
+  /// The notification object is an ``AlertInfo`` containing a title and the
+  /// logged message. No `userInfo` is supplied.
+  public static let logAlertWarning = Notification.Name("LogAlertWarning")
+  /// Posted by the shared logger for error messages.
+  ///
+  /// The notification object is an ``AlertInfo`` containing a title and the
+  /// logged message. No `userInfo` is supplied.
+  public static let logAlertError = Notification.Name("LogAlertError")
+}
+
+// MARK: - Public method
 
 /// Schedules a message for the shared API logger.
 ///
@@ -53,18 +82,7 @@ public func apiLog(_ level: LogLevel, _ message: String, _ key: String = "") {
   }
 }
 
-extension Notification.Name {
-  /// Posted by the shared logger for warnings and first-seen property warnings.
-  ///
-  /// The notification object is an ``AlertInfo`` containing a title and the
-  /// logged message. No `userInfo` is supplied.
-  public static let logAlertWarning = Notification.Name("LogAlertWarning")
-  /// Posted by the shared logger for error messages.
-  ///
-  /// The notification object is an ``AlertInfo`` containing a title and the
-  /// logged message. No `userInfo` is supplied.
-  public static let logAlertError = Notification.Name("LogAlertError")
-}
+// MARK: - Logging Actor
 
 /// The package's shared, actor-isolated system logger.
 ///
@@ -84,28 +102,28 @@ public actor ApiLog: LoggingActor {
   private let _logger: Logger
 
   private var _messageIssues: [String: String] = [:]
-    
+
   /// The package-wide logger instance.
   public static let shared = ApiLog()
-  
+
   private init() {
     _logger = Logger(subsystem: "net.k3tzr.ApiPackage", category: "Package")
   }
-  
+
   /// Writes a debug-level message to the system logger.
   ///
   /// - Parameter message: The message to log.
   public func debug(_ message: String) async {
     _logger.debug("\(message)")
   }
-  
+
   /// Writes an informational message to the system logger.
   ///
   /// - Parameter message: The message to log.
   public func info(_ message: String) async {
     _logger.info("\(message)")
   }
-  
+
   /// Logs a warning and posts the `logAlertWarning` notification.
   ///
   /// The notification object is an ``AlertInfo`` whose title identifies a
@@ -119,7 +137,7 @@ public actor ApiLog: LoggingActor {
       object: AlertInfo("A Warning has been logged", message)
     )
   }
-  
+
   /// Logs and announces the first property warning for a key.
   ///
   /// Later calls with the same key do nothing, even if their message differs.
@@ -153,7 +171,7 @@ public actor ApiLog: LoggingActor {
       object: AlertInfo("An Error has been logged", message)
     )
   }
-  
+
   /// Returns a snapshot of first-seen property warning messages by key.
   ///
   /// The dictionary includes only property warnings, not ordinary warnings or
@@ -161,40 +179,4 @@ public actor ApiLog: LoggingActor {
   public func fetchIssues() -> [String: String] {
     _messageIssues
   }
-}
-
-//extension ApiLog {
-//  public static func debug(_ message: String) async {
-//    await shared.debug(message)
-//  }
-//  public static func info(_ message: String) async {
-//    await shared.info(message)
-//  }
-//  public static func warning(_ message: String) async {
-//    await shared.warning(message)
-//  }
-//  public static func propertyWarning(_ message: String, _ key: String) async {
-//    await shared.propertyWarning(key, message)
-//  }
-//  public static func error(_ message: String) async {
-//    await shared.error(message)
-//  }
-//}
-
-
-/// Asynchronous logging operations used by the API.
-///
-/// Implementations define their own storage, notification, and filtering
-/// behavior. ``ApiLog`` supplies the package's shared implementation.
-public protocol LoggingActor {
-  /// Records a diagnostic message.
-  func debug(_ message: String) async
-  /// Records an informational message.
-  func info(_ message: String) async
-  /// Records a warning message.
-  func warning(_ message: String) async
-  /// Records a property warning associated with a key.
-  func propertyWarning(_ message: String, _ key: String) async
-  /// Records an error message.
-  func error(_ message: String) async
 }
