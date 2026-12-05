@@ -17,7 +17,7 @@ import Foundation
 /// queue when packet handlers must execute in order. The handler itself must be
 /// safe to invoke on the supplied queue.
 final class DatagramSocket: @unchecked Sendable {
-    private let fd: Int32
+    private let fileDescriptor: Int32
     private let queue: DispatchQueue
     private let lock = NSLock()
     private var source: DispatchSourceRead?
@@ -40,7 +40,9 @@ final class DatagramSocket: @unchecked Sendable {
         do {
             if reusePort {
                 var enabled: Int32 = 1
-                guard setsockopt(socket, SOL_SOCKET, SO_REUSEPORT, &enabled, socklen_t(MemoryLayout<Int32>.size)) == 0 else {
+                guard setsockopt(
+                    socket, SOL_SOCKET, SO_REUSEPORT, &enabled, socklen_t(MemoryLayout<Int32>.size)
+                ) == 0 else {
                     throw Self.error()
                 }
             }
@@ -60,7 +62,7 @@ final class DatagramSocket: @unchecked Sendable {
             Darwin.close(socket)
             throw error
         }
-        fd = socket
+        fileDescriptor = socket
     }
 
     /// Starts receiving datagrams on the queue supplied at initialization.
@@ -82,7 +84,7 @@ final class DatagramSocket: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard !closed, source == nil else { return }
-        let descriptor = fd
+        let descriptor = fileDescriptor
         let reader = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
         reader.setEventHandler {
             // Yield to cancellation and other work during sustained traffic.
@@ -136,7 +138,10 @@ final class DatagramSocket: @unchecked Sendable {
         let result = data.withUnsafeBytes { bytes in
             withUnsafePointer(to: &address) {
                 $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                    sendto(fd, bytes.baseAddress, bytes.count, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                    sendto(
+                        fileDescriptor, bytes.baseAddress, bytes.count, 0, $0,
+                        socklen_t(MemoryLayout<sockaddr_in>.size)
+                    )
                 }
             }
         }
@@ -161,7 +166,7 @@ final class DatagramSocket: @unchecked Sendable {
             source.cancel()
             self.source = nil
         } else {
-            Darwin.close(fd)
+            Darwin.close(fileDescriptor)
         }
     }
 
