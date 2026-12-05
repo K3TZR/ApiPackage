@@ -73,7 +73,7 @@ public struct SmartlinkAuthConfig: Sendable {
   public let clientId: String
   /// Endpoint used for username and password authentication.
   public let authenticateURL: URL
-  /// Endpoint used for refresh-token delegation.
+  /// Endpoint used for refresh-token exchange.
   public let delegationURL: URL
   /// Authentication connection name sent in credential requests.
   public let connection: String
@@ -412,7 +412,7 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   private let kHttpHeaderField    = "content-type"
   private let kHttpPost           = "POST"
   private let kGrantType          = "password"
-  private let kGrantTypeRefresh   = "refresh_token"
+  private let kGrantTypeRefresh   = "urn:ietf:params:oauth:grant-type:jwt-bearer"
   
   private let kKeyClientId        = "client_id"       // dictionary keys
   private let kKeyConnection      = "connection"
@@ -436,6 +436,10 @@ extension ListenerSmartlink {
   private struct TokenResponse: Decodable {
     let id_token: String?
     let refresh_token: String?
+  }
+
+  private struct TokenHTTPError: Error {
+    let statusCode: Int
   }
   
   /// Requests an ID token and refresh token using a username and password.
@@ -479,40 +483,39 @@ extension ListenerSmartlink {
     return nil
   }
   
-  /// Requests an ID token using a refresh token.
-  ///
-  /// The configured delegation endpoint receives a JSON POST. A returned ID
-  /// token must pass ``isValid(_:)``; it also triggers an asynchronous
-  /// picture update. Request, decoding, and response errors are logged.
-  ///
-  /// - Parameter refreshToken: Refresh token sent to the delegation endpoint.
-  /// - Returns: The ID token, or nil if it could not be obtained or parsed.
-  public func requestIdToken(refreshToken: String) async -> IdToken? {
-    let url = _authConfig.delegationURL
-    // build the request
-    var request = URLRequest(url: url)
+  /// Exchanges a refresh token for an ID token and retains any rotated refresh token.
+  public func refreshTokens(_ refreshToken: String) async -> Tokens? {
+    var request = URLRequest(url: _authConfig.delegationURL)
     request.httpMethod = kHttpPost
     request.addValue(kApplicationJson, forHTTPHeaderField: kHttpHeaderField)
-    
-    // add the body data & perform the request
-    if let data = createRefreshTokenBodyData(for: refreshToken) {
-      request.httpBody = data
-      do {
-        let result: TokenResponse = try await performRequest(request)
-        if let id = result.id_token, isValid(id) {
-          updateClaims(from: id)
-          return id
-        }
-        return nil
-      } catch {
-        apiLog(.info, "Smartlink Listener: IdToken refresh failed; login required")
+    guard let data = createRefreshTokenBodyData(for: refreshToken) else { return nil }
+    request.httpBody = data
+    do {
+      let result: TokenResponse = try await performRequest(request)
+      guard let id = result.id_token else {
+        apiLog(.info, "Smartlink Listener: Refresh response did not contain an ID token")
         return nil
       }
+      guard isValid(id) else {
+        apiLog(.info, "Smartlink Listener: Refresh response contained an invalid or expired ID token")
+        return nil
+      }
+      updateClaims(from: id)
+      return Tokens(id, result.refresh_token ?? refreshToken)
+    } catch let error as TokenHTTPError {
+      apiLog(.info, "Smartlink Listener: IdToken refresh failed with HTTP status <\(error.statusCode)>")
+      return nil
+    } catch {
+      apiLog(.info, "Smartlink Listener: IdToken refresh failed <\(error.localizedDescription)>")
+      return nil
     }
-    // invalid Id Token
-    return nil
   }
-  
+
+  /// Requests an ID token using a refresh token.
+  public func requestIdToken(refreshToken: String) async -> IdToken? {
+    await refreshTokens(refreshToken)?.idToken
+  }
+
   /// Checks whether an ID token can be parsed and is not expired.
   ///
   /// This is an expiration and format check only: it does not verify the
@@ -533,14 +536,14 @@ extension ListenerSmartlink {
   
   /// Performs a URL request and decodes its JSON response.
   ///
-  /// HTTP responses outside the 2xx range throw `URLError.badServerResponse`.
+  /// HTTP responses outside the 2xx range report their status code.
   ///
   /// - Parameter request: The request to send with the shared URL session.
   /// - Returns: A decoded response value.
   private func performRequest<T: Decodable>(_ request: URLRequest) async throws -> T {
     let (responseData, response) = try await URLSession.shared.data(for: request)
     if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-      throw URLError(.badServerResponse)
+      throw TokenHTTPError(statusCode: http.statusCode)
     }
     return try JSONDecoder().decode(T.self, from: responseData)
   }
@@ -553,7 +556,6 @@ extension ListenerSmartlink {
     dict[kKeyClientId]      = _authConfig.clientId
     dict[kKeyGrantType]     = kGrantTypeRefresh
     dict[kKeyRefreshToken]  = refreshToken
-    dict[kKeyTarget]        = _authConfig.clientId
     dict[kKeyScope]         = _authConfig.scope
     
     return serialize(dict)

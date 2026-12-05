@@ -228,6 +228,7 @@ public class ApiModel: TcpProcessor {
   
   private var _awaitClientIpValidation: CheckedContinuation<String, Never>?
   private var _awaitFirstStatusMessage: CheckedContinuation<Void, Error>?
+  private var _firstStatusWaitID: UUID?
   private var _awaitTcpReply: CheckedContinuation<(Int, String, String), Never>?
   private var _awaitWanValidation: CheckedContinuation<String, Never>?
   private let _broadcastCheckInterval = 10
@@ -376,6 +377,7 @@ public class ApiModel: TcpProcessor {
     // clear any pending continuations to avoid leaks
     if let c = _awaitFirstStatusMessage {
       _awaitFirstStatusMessage = nil
+      _firstStatusWaitID = nil
       c.resume(throwing: ApiContinuationError.timeout)
     }
     if let c = _awaitTcpReply {
@@ -696,6 +698,7 @@ public class ApiModel: TcpProcessor {
   private func onFirstStatusMessageReceived() {
     if let continuation = _awaitFirstStatusMessage {
       _awaitFirstStatusMessage = nil
+      _firstStatusWaitID = nil
       continuation.resume()
     }
   }
@@ -1325,29 +1328,28 @@ public class ApiModel: TcpProcessor {
   // MARK: - Private continuation methods
   
   private func awaitFirstStatusMessage(timeout: Int) async throws {
-    // If a previous waiter exists, fail it to avoid leaks
+    if _firstStatusMessageReceived { return }
     if let previous = _awaitFirstStatusMessage {
       _awaitFirstStatusMessage = nil
+      _firstStatusWaitID = nil
       previous.resume(throwing: ApiContinuationError.alreadyWaiting)
     }
+    let waitID = UUID()
     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-      Task { @MainActor in
-        _awaitFirstStatusMessage = continuation
-        apiLog(.debug, "ApiModel: waiting for first status message")
+      _awaitFirstStatusMessage = continuation
+      _firstStatusWaitID = waitID
+      apiLog(.debug, "ApiModel: waiting for first status message")
 
-        Task {
-          try? await Task.sleep(for: .seconds(timeout))
-          await MainActor.run {
-            if let cont = _awaitFirstStatusMessage {
-              _awaitFirstStatusMessage = nil
-              cont.resume(throwing: ApiContinuationError.timeout)
-            }
-          }
-        }
+      Task { @MainActor in
+        try? await Task.sleep(for: .seconds(timeout))
+        guard _firstStatusWaitID == waitID, let continuation = _awaitFirstStatusMessage else { return }
+        _awaitFirstStatusMessage = nil
+        _firstStatusWaitID = nil
+        continuation.resume(throwing: ApiContinuationError.timeout)
       }
     }
   }
-      
+
   private func clientIpValidation() async -> (String) {
     if let previous = _awaitClientIpValidation {
       _awaitClientIpValidation = nil
