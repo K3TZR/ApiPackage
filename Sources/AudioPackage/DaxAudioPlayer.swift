@@ -10,8 +10,7 @@ import Accelerate
 import AVFoundation
 import Foundation
 
-//import VitaFeature
-
+// import VitaFeature
 
 //  DATA FLOW (Reduced Bandwidth)
 //
@@ -35,27 +34,27 @@ import Foundation
 //                  2 channels         2 channels        2 channels
 //                  interleaved        non-interleaved   non-interleave
 
-//@Observable
-//final public class DaxAudioPlayer: Equatable, AudioProcessor {
+// @Observable
+// final public class DaxAudioPlayer: Equatable, AudioProcessor {
 public actor DaxAudioPlayer {
   public static func == (lhs: DaxAudioPlayer, rhs: DaxAudioPlayer) -> Bool {
     lhs === rhs
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public properties
-  
+
   public var active = false
   public var streamId: UInt32?
   public var sampleRate: Double
   public var levelsEnabled: Bool
-  
-  @MainActor public var levels = SignalLevel(rms: -50,peak: -50) // accessed by a View
+
+  @MainActor public var levels = SignalLevel(rms: -50, peak: -50) // accessed by a View
   public var status = "Off"
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
-  
+
   private var _engine = AVAudioEngine()
   private let _minDbLevel: Float = -50
   private var _pcmProcessor: PcmProcessor!
@@ -64,18 +63,19 @@ public actor DaxAudioPlayer {
   // PCM, Float32, Host, 2 channel, non-interleaved
   private var _ringBufferAsbd = AudioStreamBasicDescription(mSampleRate: RxAudioOutput.sampleRate,
                                                             mFormatID: kAudioFormatLinearPCM,
-                                                            mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsNonInterleaved,
+                                                            mFormatFlags: kAudioFormatFlagIsFloat
+                                                              | kAudioFormatFlagIsNonInterleaved,
                                                             mBytesPerPacket: UInt32(MemoryLayout<Float>.size ),
                                                             mFramesPerPacket: 1,
                                                             mBytesPerFrame: UInt32(MemoryLayout<Float>.size ),
                                                             mChannelsPerFrame: UInt32(RxAudioOutput.channelCount),
-                                                            mBitsPerChannel: UInt32(MemoryLayout<Float>.size  * 8) ,
+                                                            mBitsPerChannel: UInt32(MemoryLayout<Float>.size  * 8),
                                                             mReserved: 0)
   private var _srcNode: AVAudioSourceNode!
 
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   public init(_ streamId: UInt32, sampleRate: Int = 24_000, levelsEnabled: Bool = true) {
     self.streamId = streamId
     self.sampleRate = Double(sampleRate)
@@ -84,53 +84,53 @@ public actor DaxAudioPlayer {
     _ringBuffer = RingBuffer(_ringBufferAsbd)
     _pcmProcessor = PcmProcessor(_ringBufferAsbd, _ringBuffer)
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public methods
-  
+
   public func start() {
-    
+
     _srcNode = AVAudioSourceNode { [self] _, _, frameCount, audioBufferList -> OSStatus in
       // retrieve the requested number of frames
       self._ringBuffer.deque(audioBufferList, frameCount)
       return noErr
     }
-    
+
     _engine.attach(_srcNode)
-    _engine.connect(_srcNode, 
+    _engine.connect(_srcNode,
                     to: _engine.mainMixerNode,
                     format: AVAudioFormat(commonFormat: .pcmFormatFloat32,
                                           sampleRate: sampleRate,
                                           channels: AVAudioChannelCount(RxAudioOutput.channelCount),
                                           interleaved: false)!)
-    
+
     active = true
-    
+
     // empty the ring buffer
     _ringBuffer.clear()
-    
+
     do {
       try _engine.start()
 //      log.debug("DaxAudioPlayer: output STARTED, Stream Id = \(self.streamId!.hex)")
-      
+
       if levelsEnabled {
         // use a Tap to inspect the data and calculate average and peak levels
-        _engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) {(buffer, time) in
+        _engine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) {(buffer, _) in
           guard buffer.floatChannelData?[0] != nil else {return}
-          
+
           // NOTE: the levels property is marked @MainActor therefore this requires async updating on the MainActor
 //          Task { await MainActor.run {
 //            self.levels = self.levelCalc(buffer)
 //          }}
         }
       }
-      
+
     } catch {
 //      log.error("DaxAudioPlayer: Failed to start, error = \(error)")
     }
-    
+
   }
-  
+
   public func stop() {
 //    log.debug("DaxAudioPlayer: output STOPPED, Stream Id = \(self.streamId!.hex)")
     _engine.mainMixerNode.removeTap(onBus: 0)
@@ -144,12 +144,12 @@ public actor DaxAudioPlayer {
       }}
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private methods
-  
+
   private func levelCalc(_ buffer: AVAudioPCMBuffer) -> SignalLevel {
-    guard let channelData = buffer.floatChannelData?[0] else  { return SignalLevel(rms: _minDbLevel, peak: _minDbLevel) }
+    guard let channelData = buffer.floatChannelData?[0] else { return SignalLevel(rms: _minDbLevel, peak: _minDbLevel) }
     let frames = buffer.frameLength
 
     // calc the average
@@ -168,7 +168,7 @@ public actor DaxAudioPlayer {
     }
     return SignalLevel(rms: rmsDb, peak: maxDb)
   }
-  
+
 //  public func setDevice(_ deviceId: AudioDeviceID) {
 //    self.deviceId = deviceId
 //    //      print("--->>> DaxAudioPlayer: DeviceId = \(deviceId)")
@@ -184,7 +184,7 @@ public actor DaxAudioPlayer {
 //                         &outputDevice,
 //                         UInt32(MemoryLayout<AudioDeviceID>.size))
 //  }
-  
+
   public func setGain(_ gain: Double) {
 //    self.gain = gain
 //    if let streamId = streamId {
@@ -199,18 +199,19 @@ public actor DaxAudioPlayer {
 //      }
 //    }
   }
-  
+
   public func setSampleRate(_ sampleRate: Int) {
 //    self.sampleRate = Double(sampleRate)
 //    
+// swiftlint:disable:next todo
 //    // FIXME: how to update sample rate ???
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Stream Handler protocol method
-  
+
   public func audioProcessor(_ payloadData: [UInt8], reducedBandwidth: Bool) {
-    
+
     if reducedBandwidth {
       // Reduced Bandwidth DaxRxAudio
       Task { await _pcmProcessor.process(payloadData, reducedBandwidth: true) }
@@ -227,10 +228,10 @@ public struct SignalLevel {
     self.rms = CGFloat(rms)
     self.peak = CGFloat(peak)
   }
-  
+
   public var rms: CGFloat
   public var peak: CGFloat
-  
+
   public var desc: String {
     String(format: "%3.2f", rms) + ", " + String(format: "%3.2f", peak)
   }

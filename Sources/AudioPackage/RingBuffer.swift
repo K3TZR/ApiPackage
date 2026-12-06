@@ -33,7 +33,7 @@ final public class RingBuffer: @unchecked Sendable {
 // public actor RingBuffer{
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a buffer intended to hold audio in the supplied format.
   ///
   /// The description is retained for subsequent enqueue, dequeue, and
@@ -45,7 +45,7 @@ final public class RingBuffer: @unchecked Sendable {
     self.asbd = asbd
     _TPCircularBufferInit( &buffer, UInt32(RingBuffer.bufferSize), MemoryLayout<TPCircularBuffer>.stride )
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Static properties
 
@@ -54,11 +54,12 @@ final public class RingBuffer: @unchecked Sendable {
   /// Additional requested bytes for circular-buffer metadata.
   private static let bufferOverage = 2_048    // allowance for Ring buffer metadata (in Bytes)
   /// Requested allocation size in bytes before underlying allocator rounding.
-  private static let bufferSize = (RxAudioOutput.frameCountOpus * MemoryLayout<Float>.size * RxAudioOutput.channelCount * bufferCapacity) + bufferOverage
+  private static let bufferSize = (RxAudioOutput.frameCountOpus * MemoryLayout<Float>.size
+    * RxAudioOutput.channelCount * bufferCapacity) + bufferOverage
 
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
-  
+
   /// Format supplied to the underlying audio-buffer-list operations.
   private var asbd: AudioStreamBasicDescription
   /// Underlying C circular-buffer state.
@@ -66,7 +67,7 @@ final public class RingBuffer: @unchecked Sendable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public methods
-  
+
   /// Copies and consumes up to the requested number of frames.
   ///
   /// The destination buffer list and its data pointers must be initialized,
@@ -83,7 +84,7 @@ final public class RingBuffer: @unchecked Sendable {
     var frames = frameCount
     TPCircularBufferDequeueBufferListFrames(&buffer, &frames, audioBufferList, nil, &self.asbd)
   }
-  
+
   /// Copies audio frames from a buffer list into the circular buffer.
   ///
   /// The source list must contain the requested frames in the configured
@@ -97,7 +98,7 @@ final public class RingBuffer: @unchecked Sendable {
   public func enque(_ audioBufferList: UnsafeMutablePointer<AudioBufferList>, _ frameCount: UInt32) {
     TPCircularBufferCopyAudioBufferList(&buffer, audioBufferList, nil, frameCount, &self.asbd)
   }
-  
+
   /// Discards the currently buffered audio.
   ///
   /// The underlying C API describes clearing as a consumer operation. Callers
@@ -105,7 +106,7 @@ final public class RingBuffer: @unchecked Sendable {
   public func clear() {
     TPCircularBufferClear(&buffer)
   }
-  
+
   /// Returns the number of frames the underlying buffer reports it can accept.
   ///
   /// This is available write capacity, not the number of queued frames. The

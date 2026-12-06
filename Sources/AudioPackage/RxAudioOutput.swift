@@ -9,8 +9,8 @@
 import AVFoundation
 import Foundation
 
-//import SharedFeature
-//import VitaFeature
+// import SharedFeature
+// import VitaFeature
 
 //  DATA FLOW (Opus compressed)
 //
@@ -34,7 +34,7 @@ import Foundation
 //                   2 channels        2 channels        2 channels
 //                   interleaved       non-interleaved   non-interleaved
 
-//public final class RxAudioOutput: AudioProcessor {
+// public final class RxAudioOutput: AudioProcessor {
 /// Plays received Opus or PCM audio through an `AVAudioEngine`.
 ///
 /// The output owns a shared ring buffer and lazily creates a processor for each
@@ -54,7 +54,7 @@ import Foundation
 public actor RxAudioOutput {
   // ----------------------------------------------------------------------------
   // MARK: - Public properties
-  
+
   /// Whether this instance considers the audio engine active.
   ///
   /// ``start()`` sets this to true after a successful engine start and
@@ -74,7 +74,7 @@ public actor RxAudioOutput {
   public static let frameCountPcm = 128
   /// Number of channels in the receive-audio formats.
   public static let channelCount = 2
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
@@ -90,19 +90,20 @@ public actor RxAudioOutput {
   /// Ring-buffer format: noninterleaved stereo Float32 PCM at the sample rate.
   private var _ringBufferAsbd = AudioStreamBasicDescription(mSampleRate: RxAudioOutput.sampleRate,
                                                             mFormatID: kAudioFormatLinearPCM,
-                                                            mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsNonInterleaved,
+                                                            mFormatFlags: kAudioFormatFlagIsFloat
+                                                              | kAudioFormatFlagIsNonInterleaved,
                                                             mBytesPerPacket: UInt32(MemoryLayout<Float>.size ),
                                                             mFramesPerPacket: 1,
                                                             mBytesPerFrame: UInt32(MemoryLayout<Float>.size ),
                                                             mChannelsPerFrame: UInt32(RxAudioOutput.channelCount),
-                                                            mBitsPerChannel: UInt32(MemoryLayout<Float>.size  * 8) ,
+                                                            mBitsPerChannel: UInt32(MemoryLayout<Float>.size  * 8),
                                                             mReserved: 0)
   /// Source node installed in the engine while playback is active.
   private var _srcNode: AVAudioSourceNode!
- 
+
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
 //  public init(_ streamId: UInt32) {
 //    self.streamId = streamId
   /// Creates the ring buffer without starting the engine or input processors.
@@ -111,10 +112,10 @@ public actor RxAudioOutput {
 //    _opusProcessor = OpusProcessor(_ringBufferAsbd, _ringBuffer)
 //    _pcmProcessor = PcmProcessor(_ringBufferAsbd, _ringBuffer)
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public methods
-  
+
   /// Clears buffered audio, attaches a source node, and starts the engine.
   ///
   /// If ``active`` is already true, this method returns immediately. The
@@ -151,7 +152,7 @@ public actor RxAudioOutput {
     try _engine.start()
     active = true
   }
-  
+
   private nonisolated static func makeSourceNode(ringBuffer: RingBuffer) -> AVAudioSourceNode {
     AVAudioSourceNode { _, _, frameCount, audioBufferList in
       ringBuffer.deque(audioBufferList, frameCount)
@@ -178,10 +179,10 @@ public actor RxAudioOutput {
 
     active = false
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Audio Processor protocol method
-  
+
   /// Schedules processing of a received remote-audio payload.
   ///
   /// Compressed payloads use a lazily created ``OpusProcessor``;
@@ -195,7 +196,7 @@ public actor RxAudioOutput {
   ///   - payloadData: Bytes of one compressed or uncompressed audio payload.
   ///   - isCompressed: True for Opus; false for PCM. The default is true.
   public func audioProcessor(_ payloadData: [UInt8], _ isCompressed: Bool = true) {
-    
+
     if isCompressed {
       // OPUS Compressed RemoteRxAudio
       if _opusProcessor == nil { _opusProcessor = OpusProcessor(_ringBufferAsbd, _ringBuffer) }
@@ -208,4 +209,3 @@ public actor RxAudioOutput {
     }
   }
 }
-
