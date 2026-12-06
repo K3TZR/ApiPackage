@@ -25,7 +25,7 @@ public final class Panadapter: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Creates, updates, or removes the matching object in the API model.
   ///
   /// The first key is parsed as a hexadecimal stream ID. When `inUse` is true,
@@ -33,11 +33,11 @@ public final class Panadapter: Identifiable {
   /// the matching object is removed. An invalid ID is ignored. The input must
   /// be nonempty because the first element is accessed without a bounds check.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
-    
+
     // get the id
     if let id = properties[0].key.streamId {
       let index = apiModel.panadapters.firstIndex(where: { $0.id == id })
-      
+
       // is it in use?
       if inUse {
         let panadapter: Panadapter
@@ -51,7 +51,7 @@ public final class Panadapter: Identifiable {
         }
         // parse
         panadapter.parse(Array(properties.dropFirst(1)) )
-        
+
       } else {
         // remove
         if let index {
@@ -63,7 +63,7 @@ public final class Panadapter: Identifiable {
       }
     }
   }
-  
+
 //    // get the id
 //    if let id = properties[0].key.streamId {
 //      let index = apiModel.panadapters.firstIndex(where: { $0.id == id })
@@ -87,7 +87,7 @@ public final class Panadapter: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized radio status properties, logging unknown keys.
@@ -98,7 +98,10 @@ public final class Panadapter: Identifiable {
       // check for unknown Keys
       guard let token = Panadapter.Property(rawValue: property.key) else {
         // unknown, log it and ignore the Key
-        apiLog(.propertyWarning, "Panadapter: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>", property.key)
+        apiLog(
+          .propertyWarning,
+          "Panadapter: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>",
+               property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -107,23 +110,26 @@ public final class Panadapter: Identifiable {
     if _initialized == false && center != 0 && bandwidth != 0 && (minDbm != 0.0 || maxDbm != 0.0) {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "Panadapter: ADDED Id <\(self.id.hex)> center <\(self.center.hzToMhz)> bandwidth <\(self.bandwidth.hzToMhz)>") 
-      
+      apiLog(
+        .debug,
+        "Panadapter: ADDED Id <\(self.id.hex)> center <\(self.center.hzToMhz)> bandwidth <\(self.bandwidth.hzToMhz)>"
+      )
+
       // FIXME: ????
 //      _apiModel.activePanadapter = self
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Panadapter.Property, value: String) {
     switch property {
-      
+
     case .antList:                  antList = value.list
     case .average:                  average = value.iValue
     case .band:                     band = value
@@ -154,7 +160,7 @@ public final class Panadapter: Identifiable {
     case .wnbLevel:                 wnbLevel = value.iValue
     case .wnbUpdating:              wnbUpdating = value.bValue
     case .xvtrLabel:                xvtrLabel = value
-      
+
     case .available, .capacity, .daxIqRate, .xpixels, .ypixels:     break // ignored by Panadapter
     case .xPixels, .yPixels:                                        break // not sent in status messages
     case .n1mmSpectrumEnable, .n1mmAddress, .n1mmPort, .n1mmRadio:  break // not sent in status messages
@@ -171,7 +177,8 @@ public final class Panadapter: Identifiable {
     // Anything other than 0 is an error
     guard responseValue == kNoError else {
       // log it and ignore the Reply
-//      log("Panadapter, non-zero reply: \(command), \(responseValue), \(flexErrorString(errorCode: responseValue))", .warning, #function, #file, #line)
+// log("Panadapter, non-zero reply: \(command), \(responseValue), \(flexErrorString(errorCode: responseValue))",
+// .warning, #function, #file, #line)
       return
     }
     // parse out the values
@@ -180,15 +187,13 @@ public final class Panadapter: Identifiable {
     rfGainHigh = rfGainInfo[1].iValue
     rfGainStep = rfGainInfo[2].iValue
   }
-  
+
   public func setFillLevel(_ level: Int) {
     fillLevel = level
   }
 
-  
   // FIXME: remove when Panadapter draw logic is updated
-  
-  
+
   func updateFreqLegends(_ center: Int, _ bandWidth: Int, _ step: Int) {
     let halfBandWidth = CGFloat(bandWidth)/2
     let low = CGFloat(center) - halfBandWidth
@@ -197,11 +202,11 @@ public final class Panadapter: Identifiable {
     var offset: CGFloat = 0
 
     var value = (low + CGFloat(step)) - (low + CGFloat(step)).truncatingRemainder(dividingBy: CGFloat(step))
-    var i = 0
+    var index = 0
     repeat {
-      legends.append( Legend(id: i, value: String(format: "%2.3f", value/1_000_000)))
-      value = value + CGFloat(step)
-      i += 1
+      legends.append( Legend(id: index, value: String(format: "%2.3f", value/1_000_000)))
+      value += CGFloat(step)
+      index += 1
     } while value <= high
 
     offset = -1 + ((low + CGFloat(step)).truncatingRemainder(dividingBy: CGFloat(step))) / CGFloat(step)
@@ -212,7 +217,7 @@ public final class Panadapter: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Properties
-  
+
   public let id: UInt32
 
   public var antList = [String]()
@@ -232,7 +237,7 @@ public final class Panadapter: Identifiable {
   public var wide = false
   public var wnbUpdating = false
   public var xvtrLabel = ""
-  
+
   public var average: Int = 0
   public var band: String = ""
   // FIXME: Where does autoCenter come from?
@@ -260,7 +265,7 @@ public final class Panadapter: Identifiable {
   public var wnbLevel: Int = 0
   public var xPixels: CGFloat = 0
   public var yPixels: CGFloat = 0
-    
+
   public let daxIqChoices = Radio.kDaxIqChannels
 
   /// Status property names and their wire-protocol keys.
@@ -297,7 +302,7 @@ public final class Panadapter: Identifiable {
     case wnbLevel                   = "wnb_level"
     case wnbUpdating                = "wnb_updating"
     case xvtrLabel                  = "xvtr"
-    
+
     //   NOTE: ignored here
     case available
     case capacity
@@ -308,14 +313,14 @@ public final class Panadapter: Identifiable {
     //   NOTE: the Radio requires these tokens from the API
     case xPixels                    = "xpixels"
     case yPixels                    = "ypixels"
-    
+
     //   NOTE: not sent in status messages
     case n1mmSpectrumEnable         = "n1mm_spectrum_enable"
     case n1mmAddress                = "n1mm_address"
     case n1mmPort                   = "n1mm_port"
     case n1mmRadio                  = "n1mm_radio"
   }
-  
+
   public struct LegendValue: Identifiable {
     public var id: CGFloat         // relative position 0...1
     public var label: String       // value to display
@@ -327,13 +332,13 @@ public final class Panadapter: Identifiable {
   // MARK: - Private Properties
 
   private var _initialized = false
-  
+
   private static let dbmMax: CGFloat = 20
   private static let dbmMin: CGFloat = -180
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /* ----- from the FlexApi source -----
    "display pan set 0x" + _streamID.ToString("X") + " wnb=" + Convert.ToByte(value)
    "display pan set 0x" + _streamID.ToString("X") + " wnb_level=" + _wnb_level
@@ -353,7 +358,7 @@ public final class Panadapter: Identifiable {
    "display pan set 0x" + _streamID.ToString("X") + " loopa=" + Convert.ToByte(_loopA)
    "display pan set 0x" + _streamID.ToString("X") + " loopb=" + Convert.ToByte(_loopB)
    */
-  
+
   /// Builds a `display pan set` protocol command; it does not send it.
   public static func set(id: UInt32, property: Property, value: String) -> String {
     "display pan set \(id.hex) \(property.rawValue)=\(value)"
@@ -364,4 +369,3 @@ public struct Legend: Identifiable {
   public var id: Int
   public var value: String
 }
-

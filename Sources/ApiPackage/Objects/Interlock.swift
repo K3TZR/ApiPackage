@@ -17,7 +17,7 @@ import Foundation
 public final class Interlock {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   public init() {}
 
   // ----------------------------------------------------------------------------
@@ -47,7 +47,7 @@ public final class Interlock {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse status message
   /// - Parameter properties:       a KeyValuesArray
   /// Applies interlock status key/value pairs.
@@ -60,7 +60,7 @@ public final class Interlock {
       // Check for Unknown Keys
       guard let token = Interlock.Property(rawValue: property.key)  else {
         // log it and ignore the Key
-        apiLog(.propertyWarning, "Interlock: unknown property, \(property.key) = \(property.value)", property.key) 
+        apiLog(.propertyWarning, "Interlock: unknown property, \(property.key) = \(property.value)", property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -69,20 +69,20 @@ public final class Interlock {
     if _initialized == false {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "Interlock: initialized") 
+      apiLog(.debug, "Interlock: initialized")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Interlock.Property, value: String) {
     switch property {
-      
+
     case .accTxEnabled:     accTxEnabled = value.bValue
     case .accTxDelay:       accTxDelay = value.iValue
     case .accTxReqEnabled:  accTxReqEnabled = value.bValue
@@ -109,7 +109,7 @@ public final class Interlock {
 
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   public var accTxEnabled = false
   public var accTxDelay = 0
   public var accTxReqEnabled = false
@@ -183,6 +183,6 @@ public final class Interlock {
     case clientTxInhibit    = "CLIENT_TX_INHIBIT"
     case xvtrRxOnly         = "XVTR_RX_OLY"
   }
-  
+
   private var _initialized = false
 }

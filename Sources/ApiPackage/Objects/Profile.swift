@@ -17,14 +17,14 @@ import Foundation
 public final class Profile {
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   public init(_ id: String) {
     self.id = id
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /* ----- from the FlexApi source -----
    "profile transmit save \"" + profile_name.Replace("*","") + "\""
    "profile transmit create \"" + profile_name.Replace("*", "") + "\""
@@ -45,12 +45,12 @@ public final class Profile {
    "profile tx info"
    "profile mic info"
    */
-  
+
   // TODO:
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Creates, updates, or removes a profile entry from the API model.
   ///
   /// The first key must contain two space-separated components; the first is
@@ -58,7 +58,7 @@ public final class Profile {
   /// because the first element is indexed without a bounds check.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
     let components = properties[0].key.components(separatedBy: " ")
-    
+
     guard components.count == 2 else {
       apiLog(.warning, "Profile: unexpected format, \(properties[0].key)")
       return
@@ -66,7 +66,7 @@ public final class Profile {
     // get the id
     let id = components[0]
     let index = apiModel.profiles.firstIndex(where: { $0.id == id })
-    
+
     // is it in use?
     if inUse {
       let profile: Profile
@@ -80,7 +80,7 @@ public final class Profile {
       }
       // parse
       profile.parse(properties)
-      
+
     } else {
       // remove
       if let index {
@@ -113,10 +113,10 @@ public final class Profile {
 //      apiLog(.debug, "Profile: REMOVED Id <\(id)>") 
 //    }
 //  }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parses the profile's current selection or caret-separated list.
   ///
   /// The first key identifies the profile and property; the second key holds
@@ -127,12 +127,12 @@ public final class Profile {
   /// - Parameter properties: Parsed profile status pairs.
   public func parse(_ properties: KeyValuesArray) {
     let components = properties[0].key.components(separatedBy: " ")
-    
+
     guard components.count == 2 else {
       apiLog(.warning, "Profile: unexpected format, \(properties[0].key)")
       return
     }
-    
+
     // check for unknown Key
     guard let token = Profile.Property(rawValue: components[1]) else {
       // log it and ignore the Key
@@ -148,7 +148,7 @@ public final class Profile {
         list = properties[1].key.valuesArray(delimiter: "^")
       }
       //      print("---->>>> list =", list)
-      
+
     case .current:
       if properties.count < 2 {
         current = ""
@@ -156,7 +156,7 @@ public final class Profile {
         current = properties[1].key
       }
       //      print("---->>>> current =", current)
-      
+
     }
     // is it initialized?
     if _initialized == false {
@@ -170,16 +170,16 @@ public final class Profile {
 
   /// Profile type identifier.
   public let id: String
-  
+
   /// Current selection reported for this profile type.
   public var current: String = ""
   /// Available profile names parsed from the reported list.
   public var list = [String]()
-  
+
   public enum Property: String {
-    case list = "list"
-    case current = "current"
+    case list
+    case current
   }
-  
+
   private var _initialized = false
 }

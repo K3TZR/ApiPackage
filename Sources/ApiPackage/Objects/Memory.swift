@@ -18,15 +18,15 @@ import Foundation
 public final class Memory: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a Memory with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Creates, updates, or removes the corresponding model collection entry.
   ///
   /// The first key provides the decimal numeric ID. When `inUse` is true the
@@ -39,11 +39,11 @@ public final class Memory: Identifiable {
   ///   - properties: Status pairs beginning with the object ID.
   ///   - inUse: Whether to create/update rather than remove the entry.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
-    
+
     // get the id
     if let id = properties[0].key.objectId {
       let index = apiModel.memories.firstIndex(where: { $0.id == id })
-      
+
       // is it in use?
       if inUse {
         let memory: Memory
@@ -57,7 +57,7 @@ public final class Memory: Identifiable {
         }
         // parse
         memory.parse(Array(properties.dropFirst(1)) )
-        
+
       } else {
         // remove
         if let index {
@@ -93,7 +93,7 @@ public final class Memory: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Parse method
-  
+
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized status properties and logs unknown keys.
@@ -105,7 +105,8 @@ public final class Memory: Identifiable {
       // check for unknown Keys
       guard let token = Memory.Property(rawValue: property.key) else {
         // log it and ignore the Key
-        apiLog(.propertyWarning, "Memory: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>", property.key)
+        apiLog(.propertyWarning, "Memory: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>",
+               property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -117,17 +118,17 @@ public final class Memory: Identifiable {
       apiLog(.debug, "Memory: ADDED Id <\(self.id.hex)> name <\(self.name)>")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Memory.Property, value: String) {
     switch property {
-      
+
     case .digitalLowerOffset:       digitalLowerOffset = value.iValue
     case .digitalUpperOffset:       digitalUpperOffset = value.iValue
     case .frequency:                frequency = value.mhzToHz
@@ -137,8 +138,9 @@ public final class Memory: Identifiable {
     case .mode:                     mode = value.replacingOccurrences(of: "\u{7F}", with: "").replacingSpaces()
     case .name:                     name = value.replacingOccurrences(of: "\u{7F}", with: "").replacingSpaces()
     case .owner:                    owner = value.replacingOccurrences(of: "\u{7F}", with: "").replacingSpaces()
-    case .repeaterOffsetDirection:  offsetDirection = value.replacingOccurrences(of: "\u{7F}", with: "").replacingSpaces()
-    case .repeaterOffset:           offset = value.dValue   // xSDR64: MHz mit Komma (FlexLib Memory.cs), vorher ganze Zahl
+    case .repeaterOffsetDirection:
+      offsetDirection = value.replacingOccurrences(of: "\u{7F}", with: "").replacingSpaces()
+    case .repeaterOffset: offset = value.dValue  // xSDR64: MHz mit Komma (FlexLib Memory.cs), vorher ganze Zahl
     case .rfPower:                  rfPower = value.iValue
     case .rttyMark:                 rttyMark = value.iValue
     case .rttyShift:                rttyShift = value.iValue
@@ -149,16 +151,16 @@ public final class Memory: Identifiable {
     case .step:                     step = value.iValue
     case .toneMode:                 toneMode = value.replacingOccurrences(of: "\u{7F}", with: "").replacingSpaces()
     case .toneValue:                toneValue = value.fValue
-      
+
     case .apply, .create, .remove:  break   // ignored here
     }
   }
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Properties
-  
+
   public let id: UInt32
-  
+
   public var digitalLowerOffset = 0
   public var digitalUpperOffset = 0
   public var filterHigh = 0
@@ -178,7 +180,7 @@ public final class Memory: Identifiable {
   public var step = 0
   public var toneMode = ""
   public var toneValue: Float = 0
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case apply
@@ -206,12 +208,12 @@ public final class Memory: Identifiable {
     case toneMode                   = "tone_mode"
     case toneValue                  = "tone_value"
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Properties
-  
+
   private var _initialized = false
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
@@ -259,4 +261,3 @@ public final class Memory: Identifiable {
     "memory set \(id) \(property.rawValue)=\(value)"
   }
 }
-

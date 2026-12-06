@@ -22,7 +22,7 @@ import Foundation
 public final class DaxIq {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a DaxIq with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
@@ -30,10 +30,11 @@ public final class DaxIq {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public static status method
-  
+
   /// Applies stream status to the API model.
   ///
-  /// The status handler finds or creates an entry in the model's DAX IQ collection using the first hexadecimal stream ID, then parses the remaining fields.
+  /// The status handler finds or creates an entry in the model's DAX IQ collection using the first hexadecimal
+  /// stream ID, then parses the remaining fields.
   /// An invalid ID is ignored. The input must be nonempty because the first
   /// element is accessed without a bounds check.
   ///
@@ -65,10 +66,10 @@ public final class DaxIq {
 //      apiModel.daxIqs[id]!.parse( Array(properties.dropFirst(1)) )
 //    }
 //  }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized stream properties, logging and skipping unknown keys.
@@ -78,10 +79,10 @@ public final class DaxIq {
   public func parse(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
-      
+
       guard let token = Property(rawValue: property.key) else {
         // unknown Key, log it and ignore the Key
-        apiLog(.propertyWarning, "DaxIq: unknown property, \(property.key) = \(property.value)", property.key) 
+        apiLog(.propertyWarning, "DaxIq: unknown property, \(property.key) = \(property.value)", property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -93,17 +94,17 @@ public final class DaxIq {
       apiLog(.debug, "DaxIq: ADDED channel <\(self.channel)>")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: DaxIq.Property, value: String) {
     switch property {
-      
+
     case .clientHandle:     clientHandle = value.handle ?? 0
     case .channel:          channel = value.iValue
     case .ip:               ip = value
@@ -116,18 +117,18 @@ public final class DaxIq {
 
   // ------------------------------------------------------------------------------
   // MARK: - Public Properties
-  
+
   public let id: UInt32
-  
+
   public var delegate: StreamHandler?
-  
+
   public var channel = 0
   public var clientHandle: UInt32 = 0
   public var ip = ""
   public var isActive = false
   public var pan: UInt32 = 0
   public var rate = 0
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case channel        = "daxiq_channel"
@@ -138,20 +139,20 @@ public final class DaxIq {
     case rate           = "daxiq_rate"
     case type
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Private Properties
-  
+
   private var _initialized = false
-  
+
   private var _rxPacketCount      = 0
   private var _rxLostPacketCount  = 0
   private var _txSampleCount      = 0
   private var _rxSequenceNumber   = -1
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /// Builds a `stream create type=dax_iq channel=` protocol command; it does not send it.
   public static func create(_ channel: Int) -> String {
     "stream create type=dax_iq channel=\(channel)"

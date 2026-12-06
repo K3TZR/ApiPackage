@@ -18,15 +18,15 @@ import Foundation
 public final class BandSetting: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a BandSetting with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Creates, updates, or removes the corresponding model collection entry.
   ///
   /// The first key provides the decimal numeric ID. When `inUse` is true the
@@ -42,7 +42,7 @@ public final class BandSetting: Identifiable {
     // get the id
     if let id = properties[0].key.objectId {
       let index = apiModel.bandSettings.firstIndex(where: { $0.id == id })
-      
+
       // is it in use?
       if inUse {
         let bandSetting: BandSetting
@@ -56,7 +56,7 @@ public final class BandSetting: Identifiable {
         }
         // parse
         bandSetting.parse(Array(properties.dropFirst(1)) )
-        
+
       } else {
         // remove
         if let index {
@@ -68,10 +68,10 @@ public final class BandSetting: Identifiable {
       }
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse BandSetting key/value pairs
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized status properties and logs unknown keys.
@@ -95,17 +95,17 @@ public final class BandSetting: Identifiable {
       apiLog(.debug, "BandSetting: ADDED Name <\(self.name)>")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: BandSetting.Property, value: String) {
     switch property {
-      
+
     case .accTxEnabled:     accTxEnabled = value.bValue
     case .accTxReqEnabled:  accTxReqEnabled = value.bValue
     case .name:             name = value
@@ -123,9 +123,9 @@ public final class BandSetting: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Properties
-  
+
   public let id: UInt32
-  
+
   public var accTxEnabled: Bool = false
   public var accTxReqEnabled: Bool = false
   public var name = ""
@@ -139,7 +139,7 @@ public final class BandSetting: Identifiable {
   public var tx3Enabled: Bool  = false
   /// Suppresses TX1–TX3 during tune while retaining them for MOX.
   public var tuneTxSuppress: Bool = false
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     // transmit
@@ -154,16 +154,17 @@ public final class BandSetting: Identifiable {
     case tx1Enabled         = "tx1_enabled"
     case tx2Enabled         = "tx2_enabled"
     case tx3Enabled         = "tx3_enabled"
-    case tuneTxSuppress     = "tune_tx_suppress"   // neu in SmartSDR 4.3.19 (FlexLib: TxBandSettings.IsTuneTxSuppressEnabled)
-    
+    // Added in SmartSDR 4.3.19 (FlexLib: TxBandSettings.IsTuneTxSuppressEnabled).
+    case tuneTxSuppress = "tune_tx_suppress"
+
     case name               = "band_name"
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Properties
-  
+
   private var _initialized = false
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 

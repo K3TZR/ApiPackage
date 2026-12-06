@@ -17,12 +17,12 @@ import Foundation
 public final class Transmit {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   public init() {}
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /* ----- from the FlexApi source -----
    transmit set am_carrier=" + _amCarrierLevel);
    transmit set compander=" + Convert.ToByte(_companderOn));
@@ -69,16 +69,17 @@ public final class Transmit {
    
    cw key immediate " + Convert.ToByte(state));
    */
-  
+
   public static func set(property: Property, value: String) -> String {
-    
+
     switch property {
     case .micAccEnabled, .micBoostEnabled, .micBiasEnabled, .micSelection:
       return "mic \(property.rawValue) \(value)"
-    
-    case .cwBreakInEnabled, .cwBreakInDelay, .cwlEnabled, .cwIambicEnabled, .cwIambicMode, .cwPitch, .cwSidetoneEnabled, .cwSwapPaddles, .cwSyncCwxEnabled, .cwSpeed:
+
+    case .cwBreakInEnabled, .cwBreakInDelay, .cwlEnabled, .cwIambicEnabled, .cwIambicMode, .cwPitch,
+      .cwSidetoneEnabled, .cwSwapPaddles, .cwSyncCwxEnabled, .cwSpeed:
       return "cw \(property.rawValue) \(value)"
-    
+
     default:
       return "transmit set \(property.rawValue)=\(value)"
     }
@@ -86,7 +87,7 @@ public final class Transmit {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse a Transmit status message
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized transmit status properties and logs unknown keys.
@@ -108,24 +109,27 @@ public final class Transmit {
       apiLog(.debug, "Transmit: initialized")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Transmit.Property, value: String) {
     switch property {
-      
+
     case .amCarrierLevel:           carrierLevel = value.iValue
     case .companderEnabled:         companderEnabled = value.bValue
     case .companderLevel:           companderLevel = value.iValue
     case .cwBreakInEnabled:         cwBreakInEnabled = value.bValue
     case .cwBreakInDelay:           cwBreakInDelay = value.iValue
     case .cwIambicEnabled:          cwIambicEnabled = value.bValue
-    case .cwIambicMode:             cwIambicModeWert = value.iValue; cwIambicMode = value.iValue != 0   // 0 = A, 1 = B, 2 = B streng, 3 = Bug (FlexLib)
+    case .cwIambicMode:
+      // FlexLib modes: 0 = A, 1 = B, 2 = B strict, 3 = bug.
+      cwIambicModeWert = value.iValue
+      cwIambicMode = value.iValue != 0
     case .cwlEnabled:               cwlEnabled = value.bValue
     case .cwMonitorGain:            cwMonitorGain = value.iValue
     case .cwMonitorPan:             cwMonitorPan = value.iValue
@@ -174,7 +178,7 @@ public final class Transmit {
 
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   public var carrierLevel = 0
   public var companderEnabled = false
   public var companderLevel = 0
@@ -226,7 +230,7 @@ public final class Transmit {
   public var voxEnabled = false
   public var voxDelay = 0
   public var voxLevel = 0
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     // properties received from the radio                           // REQUIRED when sending to the radio
@@ -281,7 +285,7 @@ public final class Transmit {
     case voxDelay                 = "vox_delay"
     case voxLevel                 = "vox_level"
   }
-  
+
   public enum AlternateProperty: String {
     // properties sent to the radio
     case amCarrierLevel           = "am_carrier"                    // "am_carrier"
@@ -297,6 +301,6 @@ public final class Transmit {
     case txFilterLow              = "filter_low"                    // "filter_low"
     case txMonitorEnabled         = "mon"                           // "mon"
   }
-  
+
   private var _initialized = false
 }

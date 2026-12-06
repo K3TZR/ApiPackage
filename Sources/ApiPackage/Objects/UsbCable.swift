@@ -18,7 +18,7 @@ import Foundation
 public final class UsbCable {
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a UsbCable with the supplied identifier and default state.
   public init(_ id: String) {
     self.id = id
@@ -26,7 +26,7 @@ public final class UsbCable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /* ----- from FlexApi -----
    UsbBcdCable.cs
    "usb_cable set " + _serialNumber + " polarity=" + (_isActiveHigh ? "active_high" : "active_low")
@@ -35,7 +35,7 @@ public final class UsbCable {
    "usb_cable set " + _serialNumber + " source_tx_ant=" + _selectedTxAnt
    "usb_cable set " + _serialNumber + " source_slice=" + _selectedSlice
    "usb_cable set " + _serialNumber + " type=" + BcdCableTypeToString(_bcdType)
-   
+
    UsbBitCable.cs
    "usb_cable setbit " + _serialNumber + " " + bit + " source=" + UsbCableFreqSourceToString(_bitSource[bit])
    "usb_cable setbit " + _serialNumber + " " + bit + " output=" + UsbBitCableOutputTypeToString(_bitOutput[bit])
@@ -47,16 +47,18 @@ public final class UsbCable {
    "usb_cable setbit " + _serialNumber + " " + bit + " source_rx_ant=" + _bitOrdinalRxAnt[bit]
    "usb_cable setbit " + _serialNumber + " " + bit + " source_tx_ant=" + _bitOrdinalTxAnt[bit]
    "usb_cable setbit " + _serialNumber + " " + bit + " source_slice=" + _bitOrdinalSlice[bit]
-   "usb_cable setbit " + _serialNumber + " " + bit + " low_freq=" + Math.Round(_bitLowFreq[bit], 6).ToString("0.######") + " high_freq=" + Math.Round(_bitHighFreq[bit], 6).ToString("0.######")
+   "usb_cable setbit " + _serialNumber + " " + bit + " low_freq="
+     + Math.Round(_bitLowFreq[bit], 6).ToString("0.######") + " high_freq="
+     + Math.Round(_bitHighFreq[bit], 6).ToString("0.######")
    "usb_cable setbit " + _serialNumber + " " + bit + " band=" + _bitBand[bit].ToLower().Replace("m", "")
-   
+
    UsbCable.cs
    "usb_cable set " + _serialNumber + " type=" + CableTypeToString(_cableType)
    "usb_cable set " + _serialNumber + " enable=" + Convert.ToByte(_enabled)
    "usb_cable set " + _serialNumber + " name=" + EncodeSpaceCharacters(_name)
    "usb_cable set " + _serialNumber + " log=" + (_loggingEnabled ? "1" : "0")
    "usb_cable remove " + _serialNumber
-   
+
    UsbCatCable.cs
    "usb_cable set " + _serialNumber + " data_bits=" + (_dataBits == SerialDataBits.seven ? "7" : "8")
    "usb_cable set " + _serialNumber + " speed=" + SerialSpeedToString(_speed)
@@ -68,18 +70,18 @@ public final class UsbCable {
    "usb_cable set " + _serialNumber + " source_tx_ant=" + _selectedTxAnt
    "usb_cable set " + _serialNumber + " source_slice=" + _selectedSlice
    "usb_cable set " + _serialNumber + " auto_report=" + Convert.ToByte(_autoReport)
-   
+
    UsbLdpaCable.cs
    "usb_cable set " + _serialNumber + " source=" + UsbCableFreqSourceToString(_source)
    "usb_cable set " + _serialNumber + " band=" + bandStr
    "usb_cable set " + _serialNumber + " preamp=" + Convert.ToByte(_isPreampOn)
    */
-  
+
   // TODO:
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Creates, updates, or removes the corresponding model collection entry.
   ///
   /// The first key provides the string ID. When `inUse` is true the
@@ -92,11 +94,11 @@ public final class UsbCable {
   ///   - properties: Status pairs beginning with the object ID.
   ///   - inUse: Whether to create/update rather than remove the entry.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
-    
+
     // get the id
     let id = properties[0].key
     let index = apiModel.usbCables.firstIndex(where: { $0.id == id })
-    
+
     // is it in use?
     if inUse {
       let usbCable: UsbCable
@@ -110,7 +112,7 @@ public final class UsbCable {
       }
       // parse
       usbCable.parse(Array(properties.dropFirst(1)) )
-      
+
     } else {
       // remove
       if let index {
@@ -144,7 +146,7 @@ public final class UsbCable {
 //  }
 
   // TODO: - incomplete
-  
+
   /// Builds a `usb_cable set` protocol command; it does not send it.
   public static func set(id: String, property: Property, value: String) -> String {
     "usb_cable set \(id) \(property.rawValue)=\(value)"
@@ -152,7 +154,7 @@ public final class UsbCable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized status properties and logs unknown keys.
@@ -167,35 +169,37 @@ public final class UsbCable {
         // check for unknown Keys
         guard let token = UsbCable.Property(rawValue: property.key) else {
           // log it and ignore the Key
-          apiLog(.propertyWarning, "USBCable: Id <\(id)> unknown property <\(property.key) = \(property.value)>", property.key)
+          apiLog(.propertyWarning, "USBCable: Id <\(id)> unknown property <\(property.key) = \(property.value)>",
+                 property.key)
           continue
         }
         self.apply(property: token, value: property.value)
       }
-      
+
 //    } else {
 //      // NO, log the error
-//      log("USBCable, status type: \(properties[0].key) != Cable type: \(cableType.rawValue)", .warning, #function, #file, #line)
+// log("USBCable, status type: \(properties[0].key) != Cable type: \(cableType.rawValue)", .warning, #function,
+// #file, #line)
 //    }
-    
+
     // is it initialized?
     if _initialized == false {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "USBCable: ADDED Id <\(self.id)> Name <\(self.name)>") 
+      apiLog(.debug, "USBCable: ADDED Id <\(self.id)> Name <\(self.name)>")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: UsbCable.Property, value: String) {
     switch property {
-      
+
     case .autoReport:   autoReport = value.bValue
     case .band:         band = value
 //    case .cableType:    cableType = properties[0].value
@@ -219,7 +223,7 @@ public final class UsbCable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   public let id: String
 
   public var autoReport = false
@@ -240,7 +244,7 @@ public final class UsbCable {
   public var speed = 0
   public var stopBits = 0
   public var usbLog = false
-  
+
 //  public enum UsbCableType: String {
 //    case bcd
 //    case bit
@@ -249,7 +253,7 @@ public final class UsbCable {
 //    case invalid
 //    case ldpa
 //  }
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case autoReport  = "auto_report"
@@ -272,6 +276,6 @@ public final class UsbCable {
     case usbLog      = "log"
     //        case usbLogLine = "log_line"
   }
-  
+
   private var _initialized = false
 }

@@ -17,12 +17,12 @@ import Foundation
 public final class Atu {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   public init() {}
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse status message
   /// - Parameter properties:       a KeyValuesArray
   /// Applies tuner status key/value pairs, skipping unknown keys with a warning.
@@ -40,23 +40,23 @@ public final class Atu {
       self.apply(property: token, value: property.value)
     }
     // is it initialized?
-    if _initialized == false{
+    if _initialized == false {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "Atu: ADDED") 
+      apiLog(.debug, "Atu: ADDED")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
    private func apply(property: Atu.Property, value: String) {
      switch property {
-       
+
      case .enabled:          enabled = value.bValue
      case .memoriesEnabled:  memoriesEnabled = value.bValue
      case .status:           status = Atu.Status(rawValue: value) ?? .none
@@ -66,7 +66,7 @@ public final class Atu {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Properties
-  
+
   /// Whether the tuner is enabled.
   public var enabled: Bool = false
   /// Whether tuner memories are enabled.
@@ -75,7 +75,7 @@ public final class Atu {
   public var status: Status = .none
   /// Whether the radio reports that a tuner memory is in use.
   public var usingMemory: Bool = false
-  
+
   public enum Status: String {
     case none             = "NONE"
     case tuneNotStarted   = "TUNE_NOT_STARTED"
@@ -88,7 +88,7 @@ public final class Atu {
     case tuneAborted      = "TUNE_ABORTED"
     case tuneManualBypass = "TUNE_MANUAL_BYPASS"    // Byp
   }
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case status
@@ -99,7 +99,7 @@ public final class Atu {
 
   // ----------------------------------------------------------------------------
   // MARK: - Private Properties
-  
+
   private var _initialized = false
 
   // ----------------------------------------------------------------------------
@@ -129,4 +129,3 @@ public final class Atu {
     "atu start"
   }
 }
-

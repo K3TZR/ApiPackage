@@ -21,7 +21,7 @@ public final class Waveform {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /* ----- from the FlexApi source -----
    "waveform uninstall " + waveform_name
    */
@@ -33,7 +33,7 @@ public final class Waveform {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse a Waveform status message
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized waveform status properties.
@@ -51,7 +51,7 @@ public final class Waveform {
       }
       // Known tokens, in alphabetical order
       switch token {
-        
+
       case .list:   list = property.value
       }
     }
@@ -59,7 +59,7 @@ public final class Waveform {
     if _initialized == false {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "Waveform: initialized") 
+      apiLog(.debug, "Waveform: initialized")
     }
   }
 
@@ -68,10 +68,10 @@ public final class Waveform {
 
   /// Installed waveform list exactly as received in status text.
   public var list = ""
-  
+
   public enum Property: String {
     case list = "installed_list"
   }
-  
+
   private var _initialized  = false
 }

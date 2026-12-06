@@ -33,7 +33,7 @@ public final class Amplifier: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Applies an amplifier status to the model's amplifier collection.
   ///
   /// The first property key must contain a decimal `UInt32` amplifier ID.
@@ -53,7 +53,7 @@ public final class Amplifier: Identifiable {
     // get the id
     if let id = properties[0].key.objectId {
       let index = apiModel.amplifiers.firstIndex(where: { $0.id == id })
-      
+
       // is it in use?
       if inUse {
         let amplifier: Amplifier
@@ -67,7 +67,7 @@ public final class Amplifier: Identifiable {
         }
         // parse
         amplifier.parse(Array(properties.dropFirst(1)) )
-        
+
       } else {
         // remove
         if let index {
@@ -79,10 +79,10 @@ public final class Amplifier: Identifiable {
       }
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Applies recognized amplifier property updates.
   ///
   /// Unknown keys produce property warnings and are skipped. An `ant` update
@@ -95,7 +95,10 @@ public final class Amplifier: Identifiable {
     // process each key/value pair, <key=value>
     for property in properties {
       guard let token = Amplifier.Property(rawValue: property.key) else {
-        apiLog(.propertyWarning, "Amplifier: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>", property.key)
+        apiLog(
+          .propertyWarning,
+          "Amplifier: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>",
+               property.key)
         continue
       }
       apply(property: token, value: property.value)
@@ -107,7 +110,7 @@ public final class Amplifier: Identifiable {
       apiLog(.debug, "Amplifier: ADDED Id <\(self.id.hex)> model <\(self.model)>")
     }
   }
-  
+
   /// Converts and stores a recognized status property.
   ///
   /// - Parameters:
@@ -128,7 +131,7 @@ public final class Amplifier: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Private Helper methods
-  
+
   /// Parses comma-separated `key:value` antenna mappings.
   ///
   /// Entries without exactly two nonempty colon-separated components are
@@ -136,9 +139,9 @@ public final class Amplifier: Identifiable {
   ///
   /// - Parameter settings: Raw antenna mapping text.
   /// - Returns: Parsed mappings keyed by the first component.
-  private func antennaSettings(_ settings: String) -> [String:String] {
-    var antDict = [String:String]()
-    
+  private func antennaSettings(_ settings: String) -> [String: String] {
+    var antDict = [String: String]()
+
     // pairs are comma delimited
     let pairs = settings.split(separator: ",")
     // each setting is <ant:ant>
@@ -153,14 +156,14 @@ public final class Amplifier: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Properties
-  
+
   /// Numeric amplifier identifier.
   public let id: UInt32
 
   /// Raw comma-separated antenna mapping text most recently parsed.
   public var ant: String = ""
   /// Parsed antenna mappings, rebuilt when an `ant` status is parsed.
-  public var antennaDict = [String:String]()
+  public var antennaDict = [String: String]()
   /// Amplifier handle parsed from hexadecimal status text.
   public var handle: UInt32 = 0
   /// Reported amplifier IP address.
@@ -173,7 +176,7 @@ public final class Amplifier: Identifiable {
   public var serialNumber: String = ""
   /// Reported amplifier state text.
   public var state: String = ""
-  
+
   /// Recognized amplifier status keys and their wire-protocol names.
   public enum Property: String {
     /// Antenna mapping text.
@@ -194,13 +197,12 @@ public final class Amplifier: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Private Properties
-  
+
   /// Tracks whether the first parse call has logged this amplifier's addition.
   private var _initialized = false
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   // TODO:
 }
-

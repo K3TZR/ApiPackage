@@ -16,17 +16,17 @@ import Foundation
 public final class Slice: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a Slice with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
     // set filterLow & filterHigh to default values
     setupDefaultFilters(mode)
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /* ----- from FlexApi -----
    "slice m " + StringHelper.DoubleToString(clicked_freq_MHz, "f6") + " pan=0x" + _streamID.ToString("X")
    "slice create"
@@ -80,14 +80,17 @@ public final class Slice: Identifiable {
    "slice remove " + _index
    "slice waveform_cmd " + _index + " " + s
    */
-  
-  public static func add(panadapterId: UInt32? = nil, mode: String = "", frequency: Hz = 0,  rxAntenna: String = "", usePersistence: Bool = false, replyHandler: ReplyHandler? = nil) -> String {
+
+  public static func add(
+    panadapterId: UInt32? = nil, mode: String = "", frequency: Hz = 0, rxAntenna: String = "",
+    usePersistence: Bool = false, replyHandler: ReplyHandler? = nil
+  ) -> String {
     var cmd = "slice create"
-    if panadapterId != nil  { cmd += " pan=\(panadapterId!.hex)" }
-    if frequency != 0     { cmd += " freq=\(frequency.hzToMhz)" }
-    if rxAntenna != ""    { cmd += " rxant=\(rxAntenna)" }
-    if mode != ""         { cmd += " mode=\(mode)" }
-    if usePersistence     { cmd += " load_from=PERSISTENCE" }
+    if panadapterId != nil { cmd += " pan=\(panadapterId!.hex)" }
+    if frequency != 0 { cmd += " freq=\(frequency.hzToMhz)" }
+    if rxAntenna != "" { cmd += " rxant=\(rxAntenna)" }
+    if mode != "" { cmd += " mode=\(mode)" }
+    if usePersistence { cmd += " load_from=PERSISTENCE" }
     return cmd
   }
   /// Builds a `slice remove` protocol command; it does not send it.
@@ -100,10 +103,10 @@ public final class Slice: Identifiable {
   public static func set(id: UInt32, property: Property, value: String) -> String {
     "tnf set \(id) \(property.rawValue)=\(value)"
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Creates, updates, or removes the matching object in the API model.
   ///
   /// The first key is parsed as a decimal object ID. When `inUse` is true,
@@ -111,11 +114,11 @@ public final class Slice: Identifiable {
   /// the matching object is removed. An invalid ID is ignored. The input must
   /// be nonempty because the first element is accessed without a bounds check.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
-    
+
     // get the id
     if let id = properties[0].key.objectId {
       let index = apiModel.slices.firstIndex(where: { $0.id == id })
-      
+
       // is it in use?
       if inUse {
         let slice: Slice
@@ -129,7 +132,7 @@ public final class Slice: Identifiable {
         }
         // parse
         slice.parse(Array(properties.dropFirst(1)) )
-        
+
       } else {
         // remove
         if let index {
@@ -162,10 +165,10 @@ public final class Slice: Identifiable {
 //      }
 //    }
 //  }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse key/value pairs
   /// - Parameter properties: a KeyValuesArray
   /// Applies recognized radio status properties, logging unknown keys.
@@ -177,7 +180,8 @@ public final class Slice: Identifiable {
       // check for unknown Keys
       guard let token = Slice.Property(rawValue: property.key) else {
         // log it and ignore the Key
-        apiLog(.propertyWarning, "Slice: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>", property.key)
+        apiLog(.propertyWarning, "Slice: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>",
+               property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -186,20 +190,23 @@ public final class Slice: Identifiable {
     if _initialized == false && panadapterId != 0 && frequency != 0 && mode != "" {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "Slice: ADDED Id <\(self.id.hex)> frequency <\(self.frequency.hzToMhz)> panadapter <\(self.panadapterId.hex)>") 
+      apiLog(
+        .debug,
+        "Slice: ADDED Id <\(self.id.hex)> frequency <\(self.frequency.hzToMhz)> panadapter <\(self.panadapterId.hex)>"
+      )
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Slice.Property, value: String) {
     switch property {
-      
+
     case .active:                   active = value.bValue
     case .agcMode:                  agcMode = value
     case .agcOffLevel:              agcOffLevel = value.iValue
@@ -231,7 +238,7 @@ public final class Slice: Identifiable {
     case .daxChannel:
       if daxChannel != 0 && value.iValue == 0 {
         // remove this slice from the AudioStream it was using
-        //          if let daxRxAudioStream = radio.findDaxRxAudioStream(with: daxChannel) { daxRxAudioStream.slice = nil }
+        // if let daxRxAudioStream = radio.findDaxRxAudioStream(with: daxChannel) { daxRxAudioStream.slice = nil }
       }
       daxChannel = value.iValue
     case .daxIqChannel:             daxIqChannel = value.iValue
@@ -243,7 +250,8 @@ public final class Slice: Identifiable {
     case .diversityEnabled:         diversityEnabled = value.bValue
     case .diversityChild:           diversityChild = value.bValue
     case .diversityIndex:           diversityIndex = value.iValue
-    case .esc:                      esc = ["1", "on", "true"].contains(value.lowercased())   // xSDR64: Radio meldet „on“/„off“ (FlexLib 4.3.16)
+    // The radio can report “on” or “off” (FlexLib 4.3.16).
+    case .esc: esc = ["1", "on", "true"].contains(value.lowercased())
     case .escGain:                  escGain = value.fValue
     case .escPhaseShift:            escPhaseShift = value.fValue
     case .filterHigh:               filterHigh = value.iValue
@@ -312,7 +320,7 @@ public final class Slice: Identifiable {
     case .wnbLevel:                 wnbLevel = value.iValue
     case .xitOffset:                xitOffset = value.iValue
     case .xitEnabled:               xitEnabled = value.bValue
-      
+
       // the following are ignored here
     case .daxClients:               break
     case .diversityParent:          break
@@ -328,7 +336,7 @@ public final class Slice: Identifiable {
   private func setupDefaultFilters(_ mode: String) {
     if let modeValue = Mode(rawValue: mode) {
       switch modeValue {
-        
+
       case .CW:
         filterLow = 450
         filterHigh = 750
@@ -350,15 +358,15 @@ public final class Slice: Identifiable {
       }
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   static let kMinOffset = -99_999 // frequency offset range
   static let kMaxOffset = 99_999
-  
+
   public let id: UInt32
-  
+
   public var autoPan: Bool = false
   public var clientHandle: UInt32 = 0
   public var daxClients: Int = 0
@@ -382,7 +390,7 @@ public final class Slice: Identifiable {
   public var sliceLetter: String?
   public var txAntList = [String]()
   public var wide: Bool = false
-  
+
   public var active: Bool = false
   public var agcMode: String = AgcMode.off.rawValue
   public var agcOffLevel: Int = 0
@@ -471,25 +479,36 @@ public final class Slice: Identifiable {
   public var wnbLevel = 0
   public var xitEnabled: Bool = false
   public var xitOffset: Int = 0
-  
+
   public let daxChoices = Radio.kDaxChannels
   public var filters = [(low: Int, high: Int)]()
-  
+
   let filterDefaults =     // Values of filters (by mode) (low, high)
   [
-    "AM":   [(-1500,1500), (-2000,2000), (-2800,2800), (-3000,3000), (-4000,4000), (-5000,5000), (-6000,6000), (-7000,7000), (-8000,8000), (-10000,10000)],
-    "SAM":  [(-1500,1500), (-2000,2000), (-2800,2800), (-3000,3000), (-4000,4000), (-5000,5000), (-6000,6000), (-7000,7000), (-8000,8000), (-10000,10000)],
-    "CW":   [(450,500), (450,525), (450,550), (450,600), (450,700), (450,850), (450,1250), (450,1450), (450,1950), (450,3450)],
-    "USB":  [(300,1500), (300,1700), (300,1900), (300,2100), (300,2400), (300,2700), (300,3000), (300,3200), (300,3600), (300,4300)],
-    "LSB":  [(-1500,-300), (-1700,-300), (-1900,-300), (-2100,-300), (-2400,-300), (-2700,-300), (-3000,-300), (-3200,-300), (-3600,-300), (-4300,-300)],
-    "FM":   [(-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000)],
-    "NFM":  [(-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000), (-8000,8000)],
-    "DFM":  [(-1500,1500), (-2000,2000), (-2800,2800), (-3000,3000), (-4000,4000), (-5000,5000), (-6000,6000), (-7000,7000), (-8000,8000), (-10000,10000)],
-    "DIGU": [(300,1500), (300,1700), (300,1900), (300,2100), (300,2400), (300,2700), (300,3000), (300,3200), (300,3600), (300,4300)],
-    "DIGL": [(-1500,-300), (-1700,-300), (-1900,-300), (-2100,-300), (-2400,-300), (-2700,-300), (-3000,-300), (-3200,-300), (-3600,-300), (-4300,-300)],
-    "RTTY": [(-285, 115), (-285, 115), (-285, 115), (-285, 115), (-285, 115), (-285, 115), (-285, 115), (-285, 115), (-285, 115), (-285, 115)]
+    "AM": [(-1500, 1500), (-2000, 2000), (-2800, 2800), (-3000, 3000), (-4000, 4000),
+      (-5000, 5000), (-6000, 6000), (-7000, 7000), (-8000, 8000), (-10000, 10000)],
+    "SAM": [(-1500, 1500), (-2000, 2000), (-2800, 2800), (-3000, 3000), (-4000, 4000),
+      (-5000, 5000), (-6000, 6000), (-7000, 7000), (-8000, 8000), (-10000, 10000)],
+    "CW": [(450, 500), (450, 525), (450, 550), (450, 600), (450, 700), (450, 850),
+      (450, 1250), (450, 1450), (450, 1950), (450, 3450)],
+    "USB": [(300, 1500), (300, 1700), (300, 1900), (300, 2100), (300, 2400),
+      (300, 2700), (300, 3000), (300, 3200), (300, 3600), (300, 4300)],
+    "LSB": [(-1500, -300), (-1700, -300), (-1900, -300), (-2100, -300), (-2400, -300),
+      (-2700, -300), (-3000, -300), (-3200, -300), (-3600, -300), (-4300, -300)],
+    "FM": [(-8000, 8000), (-8000, 8000), (-8000, 8000), (-8000, 8000), (-8000, 8000),
+      (-8000, 8000), (-8000, 8000), (-8000, 8000), (-8000, 8000), (-8000, 8000)],
+    "NFM": [(-8000, 8000), (-8000, 8000), (-8000, 8000), (-8000, 8000), (-8000, 8000),
+      (-8000, 8000), (-8000, 8000), (-8000, 8000), (-8000, 8000), (-8000, 8000)],
+    "DFM": [(-1500, 1500), (-2000, 2000), (-2800, 2800), (-3000, 3000), (-4000, 4000),
+      (-5000, 5000), (-6000, 6000), (-7000, 7000), (-8000, 8000), (-10000, 10000)],
+    "DIGU": [(300, 1500), (300, 1700), (300, 1900), (300, 2100), (300, 2400),
+      (300, 2700), (300, 3000), (300, 3200), (300, 3600), (300, 4300)],
+    "DIGL": [(-1500, -300), (-1700, -300), (-1900, -300), (-2100, -300),
+      (-2400, -300), (-2700, -300), (-3000, -300), (-3200, -300), (-3600, -300), (-4300, -300)],
+    "RTTY": [(-285, 115), (-285, 115), (-285, 115), (-285, 115), (-285, 115),
+      (-285, 115), (-285, 115), (-285, 115), (-285, 115), (-285, 115)]
   ]
-  
+
   public enum Offset: String {
     case up
     case down
@@ -500,7 +519,7 @@ public final class Slice: Identifiable {
     case slow
     case med
     case fast
-    
+
     //    static func names() -> [String] {
     //      return [AgcMode.off.rawValue, AgcMode.slow.rawValue, AgcMode.med.rawValue, AgcMode.fast.rawValue]
     //    }
@@ -521,7 +540,7 @@ public final class Slice: Identifiable {
     //    case dstr
     //    case fdv
   }
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String, Equatable {
     case active
@@ -624,7 +643,7 @@ public final class Slice: Identifiable {
     case squelchEnabled             = "squelch"
     case squelchLevel               = "squelch_level"
     case squelchTriggeredWeight     = "squelch_triggered_weight"
-    
+
     case step
     case stepList                   = "step_list"
     //    case tune
@@ -638,7 +657,6 @@ public final class Slice: Identifiable {
     case xitEnabled                 = "xit_on"
     case xitOffset                  = "xit_freq"
   }
-  
+
   private var _initialized = false
 }
-

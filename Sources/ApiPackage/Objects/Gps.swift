@@ -17,17 +17,17 @@ import Foundation
 public final class Gps {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   public init() {}
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
-  //TODO:
+
+  // TODO:
 
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse a Gps status message
   /// - Parameter properties:       a KeyValuesArray
   /// Updates recognized GPS status fields and skips unknown keys.
@@ -40,29 +40,29 @@ public final class Gps {
       // Check for Unknown Keys
       guard let token = Gps.Property(rawValue: property.key)  else {
         // log it and ignore the Key
-        apiLog(.propertyWarning, "Gps: unknown property, \(property.key) = \(property.value)", property.key) 
+        apiLog(.propertyWarning, "Gps: unknown property, \(property.key) = \(property.value)", property.key)
         continue
       }
       self.apply(property: token, value: property.value)
     }
     // is it initialized?
-    if _initialized == false{
+    if _initialized == false {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "Gps: initialized") 
+      apiLog(.debug, "Gps: initialized")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Gps.Property, value: String) {
     switch property {
-      
+
     case .altitude:       altitude = value
     case .frequencyError: frequencyError = value.dValue
     case .grid:           grid = value
@@ -79,7 +79,7 @@ public final class Gps {
 
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   /// Reported altitude text.
   public var altitude = ""
   /// Reported frequency error, or zero when conversion fails.
@@ -116,6 +116,6 @@ public final class Gps {
     case tracked
     case visible
   }
-  
+
   public var _initialized = false
 }

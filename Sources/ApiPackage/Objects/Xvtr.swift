@@ -17,15 +17,15 @@ import Foundation
 public final class Xvtr {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a Xvtr with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /* ----- from the FlexApi source -----
    xvtr create
    xvtr remove " + _index
@@ -51,10 +51,10 @@ public final class Xvtr {
   public static func set(id: UInt32, property: Property, value: String) -> String {
     "xvtr set \(id.hex) \(property.rawValue)=\(value)"
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Creates, updates, or removes the corresponding model collection entry.
   ///
   /// The first key provides the decimal numeric ID. When `inUse` is true the
@@ -83,7 +83,7 @@ public final class Xvtr {
         }
         // parse
         xvtr.parse(Array(properties.dropFirst(1)))
-        
+
       } else {
         // remove
         if let index = index {
@@ -117,10 +117,10 @@ public final class Xvtr {
 //      }
 //    }
 //  }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse Xvtr key/value pairs
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized status properties and logs unknown keys.
@@ -132,7 +132,8 @@ public final class Xvtr {
       // check for unknown Keys
       guard let token = Xvtr.Property(rawValue: property.key) else {
         // log it and ignore the Key
-        apiLog(.propertyWarning, "Xvtr: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>", property.key)
+        apiLog(.propertyWarning, "Xvtr: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>",
+               property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -141,20 +142,20 @@ public final class Xvtr {
     if _initialized == false {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "Xvtr: ADDED Id <\(self.id.hex)> name <\(self.name)>") 
+      apiLog(.debug, "Xvtr: ADDED Id <\(self.id.hex)> name <\(self.name)>")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Xvtr.Property, value: String) {
     switch property {
-      
+
     case .name:         name = String(value.prefix(4))
     case .ifFrequency:  ifFrequency = value.mhzToHz
     case .isValid:      isValid = value.bValue
@@ -166,7 +167,7 @@ public final class Xvtr {
     case .rxGain:       rxGain = value.dValue      // xSDR64: dB mit Komma
     case .rxOnly:       rxOnly = value.bValue
     case .twoMeterInt:  twoMeterInt = value.iValue
-      
+
     case .create:       break  // ignored here
     case .remove:       break  // ignored here
     }
@@ -174,9 +175,9 @@ public final class Xvtr {
 
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   public let id: UInt32
-  
+
   public private(set) var isValid = false
   public private(set) var preferred = false
   public private(set) var twoMeterInt = 0
@@ -188,7 +189,7 @@ public final class Xvtr {
   public private(set) var rfFrequency: Hz = 0
   public private(set) var rxGain: Double = 0
   public private(set) var rxOnly = false
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case create

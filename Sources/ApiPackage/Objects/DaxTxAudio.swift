@@ -22,7 +22,7 @@ import Foundation
 public final class DaxTxAudio {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a DaxTxAudio with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
@@ -30,10 +30,11 @@ public final class DaxTxAudio {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Applies stream status to the API model.
   ///
-  /// The status handler finds or creates an entry in the model's transmit-audio collection using the first hexadecimal stream ID, then parses the remaining fields.
+  /// The status handler finds or creates an entry in the model's transmit-audio collection using the first
+  /// hexadecimal stream ID, then parses the remaining fields.
   /// An invalid ID is ignored. The input must be nonempty because the first
   /// element is accessed without a bounds check.
   ///
@@ -41,11 +42,11 @@ public final class DaxTxAudio {
   ///   - apiModel: Model that owns the stream state.
   ///   - properties: Nonempty stream status pairs beginning with the stream ID.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray) {
-    
+
     // get the id
     if let id = properties[0].key.streamId {
       let daxTxAudio: DaxTxAudio
-      if let index = apiModel.daxTxAudios.firstIndex(where: { $0.id == id }) {      
+      if let index = apiModel.daxTxAudios.firstIndex(where: { $0.id == id }) {
         // exists, retrieve
         daxTxAudio = apiModel.daxTxAudios[index]
       } else {
@@ -69,7 +70,7 @@ public final class DaxTxAudio {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized stream properties, logging and skipping unknown keys.
@@ -82,7 +83,7 @@ public final class DaxTxAudio {
       // check for unknown keys
       guard let token = Property(rawValue: property.key) else {
         // unknown Key, log it and ignore the Key
-        apiLog(.propertyWarning, "DaxTxAudio: unknown property, \(property.key) = \(property.value)", property.key) 
+        apiLog(.propertyWarning, "DaxTxAudio: unknown property, \(property.key) = \(property.value)", property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -91,20 +92,20 @@ public final class DaxTxAudio {
     if _initialized == false && clientHandle != 0 {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "DaxTxAudio: ADDED handle <\(self.clientHandle.hex)>") 
+      apiLog(.debug, "DaxTxAudio: ADDED handle <\(self.clientHandle.hex)>")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: DaxTxAudio.Property, value: String) {
     switch property {
-      
+
     case .clientHandle:       clientHandle = value.handle ?? 0
     case .ip:                 ip = value
     case .isTransmitChannel:  isTransmitChannel = value.bValue
@@ -114,10 +115,10 @@ public final class DaxTxAudio {
 
   // ------------------------------------------------------------------------------
   // MARK: - Public Properties
-  
+
   public var id: UInt32
   public var delegate: DaxAudioInputHandler?
-  
+
   public var clientHandle: UInt32 = 0
   public var ip = ""
   public var isTransmitChannel = false
@@ -131,14 +132,14 @@ public final class DaxTxAudio {
         txGainScalar = 0.0
         return
       }
-      let db_min:Float = -10.0
-      let db_max:Float = +10.0
-      let db:Float = db_min + (Float(txGain) / 100.0) * (db_max - db_min)
-      txGainScalar = pow(10.0, db / 20.0)
+      let minimumDecibels: Float = -10.0
+      let maximumDecibels: Float = +10.0
+      let decibels: Float = minimumDecibels + (Float(txGain) / 100.0) * (maximumDecibels - minimumDecibels)
+      txGainScalar = pow(10.0, decibels / 20.0)
     }}}
   /// Scalar calculated by the transmit-gain observer.
   public var txGainScalar: Float = 0
-    
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case clientHandle      = "client_handle"
@@ -146,17 +147,17 @@ public final class DaxTxAudio {
     case isTransmitChannel = "tx"
     case type
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Private Properties
-  
+
   private var _initialized = false
   private var _txSequenceNumber: UInt8 = 0
   private var _vita: Vita?
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /// Builds a `stream create type=dax_tx compression=` protocol command; it does not send it.
   public static func create(compression: String) -> String {
     "stream create type=dax_tx compression=\(compression)"

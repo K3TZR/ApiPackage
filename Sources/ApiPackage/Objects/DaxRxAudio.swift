@@ -21,7 +21,7 @@ import Foundation
 public final class DaxRxAudio {
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a DaxRxAudio with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
@@ -29,15 +29,16 @@ public final class DaxRxAudio {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
-  //TODO:
-  
+
+  // TODO:
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Applies stream status to the API model.
   ///
-  /// The status handler finds or creates an entry in the model's receive-audio collection using the first hexadecimal stream ID, then parses the remaining fields.
+  /// The status handler finds or creates an entry in the model's receive-audio collection using the first
+  /// hexadecimal stream ID, then parses the remaining fields.
   /// An invalid ID is ignored. The input must be nonempty because the first
   /// element is accessed without a bounds check.
   ///
@@ -45,7 +46,7 @@ public final class DaxRxAudio {
   ///   - apiModel: Model that owns the stream state.
   ///   - properties: Nonempty stream status pairs beginning with the stream ID.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray) {
-    
+
     // get the id
     if let id = properties[0].key.streamId {
       let daxRxAudio: DaxRxAudio
@@ -73,7 +74,7 @@ public final class DaxRxAudio {
 //  
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized stream properties, logging and skipping unknown keys.
@@ -85,7 +86,7 @@ public final class DaxRxAudio {
       // check for unknown keys
       guard let token = Property(rawValue: property.key) else {
         // unknown, log it and ignore the Key
-        apiLog(.propertyWarning, "DaxRxAudio: unknown property, \(property.key) = \(property.value)", property.key) 
+        apiLog(.propertyWarning, "DaxRxAudio: unknown property, \(property.key) = \(property.value)", property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -106,20 +107,20 @@ public final class DaxRxAudio {
     if _initialized == false && clientHandle != 0 {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "DaxRxAudio: ADDED channel <\(self.daxChannel)> handle <\(self.clientHandle.hex)>") 
+      apiLog(.debug, "DaxRxAudio: ADDED channel <\(self.daxChannel)> handle <\(self.clientHandle.hex)>")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: DaxRxAudio.Property, value: String) {
     switch property {
-      
+
     case .clientHandle: clientHandle = value.handle ?? 0
     case .daxChannel:   daxChannel = value.iValue
     case .ip:           ip = value
@@ -129,18 +130,18 @@ public final class DaxRxAudio {
 
   // ------------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   //  public var audioOutput: RxAudioOutput?
-  
+
   public let id: UInt32
-  
+
   public var clientHandle: UInt32 = 0
   public var ip = ""
   public var sliceLetter = ""
   public var daxChannel = 0
   /// Stored receive gain; this model's status parser does not update it.
   public var rxGain = 0
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case clientHandle   = "client_handle"
@@ -149,19 +150,19 @@ public final class DaxRxAudio {
     case sliceLetter    = "slice"
 //    case type
   }
-  
+
   private var _initialized = false
   private var _rxPacketCount      = 0
   private var _rxLostPacketCount  = 0
   private var _rxSequenceNumber   = -1
-  
+
   private static let elementSizeStandard = MemoryLayout<Float>.size
   private static let elementSizeReduced = MemoryLayout<Int16>.size
   private static let channelCount = 2
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /// Builds a `stream create type=dax_rx channel=` protocol command; it does not send it.
   public static func create(channel: Int, compression: String) -> String {
     "stream create type=dax_rx channel=\(channel) compression=\(compression)"
@@ -171,4 +172,3 @@ public final class DaxRxAudio {
     "stream remove \(id.hex)"
   }
 }
-

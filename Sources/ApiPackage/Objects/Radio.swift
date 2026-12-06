@@ -24,10 +24,10 @@ public final class Radio: Identifiable, Equatable {
   public nonisolated static func == (lhs: Radio, rhs: Radio) -> Bool {
     return lhs.id == rhs.id
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Initialization & Dependencies
-  
+
   /// Creates a radio from discovery information and records the current time.
   ///
   /// The ID is copied from the packet at initialization. The packet and GUI
@@ -39,17 +39,18 @@ public final class Radio: Identifiable, Equatable {
     self.lastSeen = Date()
     id = packet.id
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Applies status to, or removes, the API model's selected radio.
   ///
   /// If no active selection matches a known radio, this method does nothing.
   /// For an in-use radio, it parses the properties after the first entry.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
     // get the id
-    if let activeSelection = apiModel.activeSelection, let index = apiModel.radios.firstIndex(where: { $0.id == activeSelection.radioId }) {
+    if let activeSelection = apiModel.activeSelection,
+      let index = apiModel.radios.firstIndex(where: { $0.id == activeSelection.radioId }) {
       // in use?
       if inUse {
         // YES, parse the properties
@@ -57,14 +58,14 @@ public final class Radio: Identifiable, Equatable {
       } else {
         // NO, remove it
         apiModel.radios.remove(at: index)
-        apiLog(.debug, "Radio: REMOVED id <\(String(describing: apiModel.activeSelection?.radioId))>") 
+        apiLog(.debug, "Radio: REMOVED id <\(String(describing: apiModel.activeSelection?.radioId))>")
       }
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /* ----- from FlexApi -----
    "radio oscillator " + _selectedOscillator.ToString()
    
@@ -106,7 +107,7 @@ public final class Radio: Identifiable, Equatable {
       return "radio set \(property.rawValue)=\(value)"
     }
   }
-  
+
   // Filters
   public static func filterVoice(property: Property, value: String) -> String {
     "radio filter_sharpness voice \(property.rawValue)=\(value)"
@@ -120,7 +121,7 @@ public final class Radio: Identifiable, Equatable {
   public static func pllStart() -> String {
     "radio pll_start"
   }
-  
+
   // Streams
   /// Constructs a stream-create command using optional channel and compression.
   ///
@@ -128,13 +129,15 @@ public final class Radio: Identifiable, Equatable {
   /// applicable. Panadapter and waterfall types trigger a fatal error.
   public static func streamCreate(type: StreamType, channel: Int? = nil, compression: String? = nil) -> String? {
     switch type {
-    case .daxRxAudioStream:       return "stream create type=\(type.rawValue) channel=\(channel ?? 1) compression=\(compression ?? "none")"
+    case .daxRxAudioStream:
+      return
+        "stream create type=\(type.rawValue) channel=\(channel ?? 1) compression=\(compression ?? "none")"
     case .daxIqStream:            return "stream create type=\(type.rawValue) channel=\(channel ?? 1)"
     case .daxMicAudioStream:      return "stream create type=\(type.rawValue)"
     case .daxTxAudioStream:       return "stream create type=\(type.rawValue) compression=\(compression ?? "none")"
     case .remoteRxAudioStream:    return "stream create type=\(type.rawValue) compression=\(compression ?? "none")"
     case .remoteTxAudioStream:    return "stream create type=\(type.rawValue) compression=\(compression ?? "none")"
-    
+
     // should never occur
     case .panadapter, .waterfall: fatalError("Invalid stream type requested: \(type.rawValue)")
     }
@@ -143,10 +146,9 @@ public final class Radio: Identifiable, Equatable {
     "stream remove \(id.hex)"
   }
 
-
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse a Radio status message
   /// - Parameters:
   ///   - properties:      a KeyValuesArray
@@ -157,11 +159,12 @@ public final class Radio: Identifiable, Equatable {
         // Check for Unknown Keys
         guard let token = Radio.Property(rawValue: property.key)  else {
           // log it and ignore the Key
-          apiLog(.propertyWarning, "Radio: Id <\(self.id)> unknown property <\(property.key) = \(property.value)>", property.key)
+          apiLog(.propertyWarning, "Radio: Id <\(self.id)> unknown property <\(property.key) = \(property.value)>",
+                 property.key)
           continue
         }
         apply(property: token, value: property.value)
-        
+
         // Known tokens, in alphabetical order
 //        switch token {
 //          
@@ -267,17 +270,17 @@ public final class Radio: Identifiable, Equatable {
       apiLog(.debug, "Radio: ADDED Id <\(self.id)> name <\(self.name)>")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Radio.Property, value: String) {
     switch property {
-      
+
     case .alpha:                    alpha = value.bValue                               //
     case .cwDecodeAvailable:        cwDecodeAvailable = value.bValue
     case .debugFakePaOvertemp:      debugFakePaOvertemp = value.bValue
@@ -338,34 +341,33 @@ public final class Radio: Identifiable, Equatable {
     case .tnfsEnabled:              tnfsEnabled = value.bValue                         //
     case .toneBurst1750:            toneBurst1750 = value.bValue
     case .uptime:                   uptime = value.iValue
-      
+
 //        case .flexControlEnabled:       flexControlEnabled = value.bValue
-      
-      
-    case .cw:                       _cw = true
+
+    case .cw:                       _cwFilterSelected = true
     case .digital:                  _digital = true
     case .voice:                    _voice = true
-      
+
     case .autoLevel:
-      if _cw                   { filterCwAutoEnabled = value.bValue ; _cw = false }
-      if _digital              { filterDigitalAutoEnabled = value.bValue ; _digital = false }
-      if _voice                { filterVoiceAutoEnabled = value.bValue ; _voice = false }
+      if _cwFilterSelected { filterCwAutoEnabled = value.bValue ; _cwFilterSelected = false }
+      if _digital { filterDigitalAutoEnabled = value.bValue ; _digital = false }
+      if _voice { filterVoiceAutoEnabled = value.bValue ; _voice = false }
     case .level:
-      if _cw                   { filterCwLevel = value.iValue ; _cw = false}
-      if _digital              { filterDigitalLevel = value.iValue ; _digital = false}
-      if _voice                { filterVoiceLevel = value.iValue ; _voice = false}
-      
+      if _cwFilterSelected { filterCwLevel = value.iValue ; _cwFilterSelected = false}
+      if _digital { filterDigitalLevel = value.iValue ; _digital = false}
+      if _voice { filterVoiceLevel = value.iValue ; _voice = false}
+
 //        case .staticGateway:            staticGateway = value
 //        case .staticIp:                 staticIp = value
 //        case .staticMask:               staticMask = value
-      
+
     case .extPresent:               extPresent = value.bValue
     case .gpsdoPresent:             gpsdoPresent = value.bValue
     case .locked:                   locked = value.bValue
     case .setting:                  setting = value
     case .state:                    state = value
     case .tcxoPresent:              tcxoPresent = value.bValue
-      
+
     case .filterSharpness:          break
     case .staticNetParams:          break
     case .oscillator:               break
@@ -384,14 +386,14 @@ public final class Radio: Identifiable, Equatable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   public let id: RadioId
 
 //  @ObservationIgnored
 //  public var intervals: [TimeInterval] = Array(repeating: 0.0, count: 10)
 //  @ObservationIgnored
 //  public var intervalIndex = 0
-  
+
   public var intervalLast: TimeInterval = 0.0
   public var intervalPeak: TimeInterval = 0.0
 
@@ -399,7 +401,7 @@ public final class Radio: Identifiable, Equatable {
   public var packet: Packet
   public var guiClients: [GuiClient] = []
   public var lastSeen: Date
-  
+
   public var addressType = "DHCP"
   public internal(set) var alpha = false
   public internal(set) var cwDecodeAvailable = false
@@ -412,13 +414,13 @@ public final class Radio: Identifiable, Equatable {
   public internal(set) var mox = false
   public internal(set) var rfGainList = [String]()
   public var tnfsEnabled = false
-  
+
   public nonisolated static let kDaxChannels = [0, 1, 2, 3, 4, 5, 6, 7, 8]
   public nonisolated static let kDaxIqChannels = [0, 1, 2, 3, 4]
-  
+
   // FIXME: needs to be dynamic
   public var pingerEnabled = true
-  
+
   public internal(set) var atuPresent = false
   public internal(set) var autoSave = false
   public internal(set) var availablePanadapters = 0
@@ -498,7 +500,7 @@ public final class Radio: Identifiable, Equatable {
   public internal(set) var antList = [String]()
   public internal(set) var sliceList = [UInt32]()               // FIXME: may not belong here
   public internal(set) var micList = [String]()
-  
+
   public internal(set) var uptime = 0
 
   /// Status property names and their wire-protocol keys.
@@ -580,7 +582,7 @@ public final class Radio: Identifiable, Equatable {
     case staticGateway
     case staticIp
     case staticMask
-    
+
     case extPresent               = "ext_present"
     case gpsdoPresent             = "gpsdo_present"
     case locked
@@ -588,14 +590,13 @@ public final class Radio: Identifiable, Equatable {
     case state
     case tcxoPresent              = "tcxo_present"
 
-
     case headphonegain            = "headphone gain"
     case headphonemute            = "headphone mute"
     case lineoutgain              = "lineout gain"
     case lineoutmute              = "lineout mute"
-    
+
     case addressType
-    
+
     case fpgaMb                   = "fpga-mb"
     case psocMbPa100              = "psoc-mbpa100"
     case psocMbTrx                = "psoc-mbtrx"
@@ -603,10 +604,9 @@ public final class Radio: Identifiable, Equatable {
     case picDecpu                 = "pic-decpu"
   }
 
-  private var _cw = false
+  private var _cwFilterSelected = false
   private var _digital = false
   private var _initialized = false
 //  private let _apiModel: ObjectModel
   private var _voice = false
 }
-

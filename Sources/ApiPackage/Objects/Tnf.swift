@@ -18,15 +18,15 @@ import Foundation
 public final class Tnf: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a Tnf with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Creates, updates, or removes the corresponding model collection entry.
   ///
   /// The first key provides the decimal numeric ID. When `inUse` is true the
@@ -56,7 +56,7 @@ public final class Tnf: Identifiable {
         }
         // parse
         tnf.parse(Array(properties.dropFirst(1)))
-        
+
       } else {
         // remove
         if let index = index {
@@ -68,10 +68,10 @@ public final class Tnf: Identifiable {
       }
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse Tnf properties
   /// - Parameter properties: a KeyValuesArray
   /// Applies recognized status properties and logs unknown keys.
@@ -83,7 +83,8 @@ public final class Tnf: Identifiable {
       // check for unknown Keys
       guard let token = Tnf.Property(rawValue: property.key) else {
         // log it and ignore the Key
-        apiLog(.propertyWarning, "Tnf: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>", property.key)
+        apiLog(.propertyWarning, "Tnf: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>",
+               property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -95,35 +96,35 @@ public final class Tnf: Identifiable {
       apiLog(.debug, "Tnf: ADDED Id <\(self.id.hex)> frequency <\(self.frequency.hzToMhz)>")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
    private func apply(property: Tnf.Property, value: String) {
     switch property {
-      
+
     case .depth:      depth = value.tnfDepth
     case .frequency:  frequency = value.mhzToHz
     case .permanent:  permanent = value.bValue
     case .width:      width = value.mhzToHz
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Properties
-  
+
   public let id: UInt32
-  
+
 //  public private(set) var depth: UInt = 0
   public private(set) var depth: TnfDepth = .normal
   public private(set) var frequency: Hz = 0
   public private(set) var permanent = false
   public private(set) var width: Hz = 0
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case depth
@@ -131,21 +132,21 @@ public final class Tnf: Identifiable {
     case permanent
     case width
   }
-  
-  public enum Depth : UInt {
+
+  public enum Depth: UInt {
     case normal   = 1
     case deep     = 2
     case veryDeep = 3
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Properties
-  
+
   private var _initialized = false
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /* ----- from the FlexApi source -----
    "tnf create freq=" + StringHelper.DoubleToString(_frequency, "f6")
    "tnf remove " + _id
@@ -169,8 +170,7 @@ public final class Tnf: Identifiable {
   }
 }
 
-
-//public final actor TnfActor {
+// public final actor TnfActor {
 //  
 //  // ----------------------------------------------------------------------------
 //  // MARK: - Initialization
@@ -199,7 +199,8 @@ public final class Tnf: Identifiable {
 //      // check for unknown Keys
 //      guard let token = Tnf.Property(rawValue: property.key) else {
 //        // log it and ignore the Key
-//        apiLog(.propertyWarning, "Tnf: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>", property.key)
+//        apiLog(.propertyWarning, "Tnf: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>",
+//               property.key)
 //        continue
 //      }
 //      self.apply(property: token, value: property.value)
@@ -228,4 +229,4 @@ public final class Tnf: Identifiable {
 //    case .width:      width = value.mhzToHz
 //    }
 //  }
-//}
+// }

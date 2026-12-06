@@ -16,19 +16,19 @@ import Foundation
 public final class Meter: Identifiable, ObservableObject {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   public init(_ id: UInt32) {
     self.id = id
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
-  
+
   public var _initialized = false
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Creates, updates, or removes a meter in the API model.
   ///
   /// The decimal ID is taken from the portion of the first key before the
@@ -38,7 +38,7 @@ public final class Meter: Identifiable, ObservableObject {
     // get the id
     if let id = UInt32(properties[0].key.components(separatedBy: ".")[0], radix: 10) {
       let index = apiModel.meters.firstIndex(where: { $0.id == id })
-      
+
       // is it in use?
       if inUse {
         let meter: Meter
@@ -52,7 +52,7 @@ public final class Meter: Identifiable, ObservableObject {
         }
         // parse
         meter.parse(Array(properties) )
-        
+
       } else {
         // remove
         if let index {
@@ -84,10 +84,10 @@ public final class Meter: Identifiable, ObservableObject {
 //      }
 //    }
 //  }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Parse methods
-  
+
   /// Applies meter metadata from keys in `number.property` form.
   ///
   /// Unknown property names are logged and skipped. Each key must contain a
@@ -99,36 +99,40 @@ public final class Meter: Identifiable, ObservableObject {
     for property in properties {
       // separate the Meter Number from the Key
       let numberAndKey = property.key.components(separatedBy: ".")
-      
+
       // get the Key
       let key = numberAndKey[1]
-      
+
       // check for unknown Keys
       guard let token = Meter.Property(rawValue: key) else {
         // unknown, log it and ignore the Key
-        apiLog(.propertyWarning, "Meter: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>", property.key) 
+        apiLog(.propertyWarning, "Meter: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>",
+               property.key)
         continue
       }
       self.apply(property: token, value: property.value)
     }
     // is it initialized?
     if _initialized == false && group != "" && units != "" {
-      //NO, it is now
+      // NO, it is now
       _initialized = true
-      apiLog(.debug, "Meter: ADDED Id <\(self.id.hex)> name <\(self.name)> source <\(self.source)> group <\(self.group)>") 
+      apiLog(
+        .debug,
+        "Meter: ADDED Id <\(self.id.hex)> name <\(self.name)> source <\(self.source)> group <\(self.group)>"
+      )
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Meter.Property, value: String) {
     switch property {
-      
+
     case .desc:     desc = value
     case .fps:      fps = value.iValue
     case .high:     high = value.fValue
@@ -142,18 +146,18 @@ public final class Meter: Identifiable, ObservableObject {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public set property methods
-  
+
   public func setValue(_ value: Float) {
     self.value = value
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   @Published public var value: Float = 0
-  
+
   public let id: UInt32
-  
+
   public var desc: String = ""
   public var fps: Int = 0
   public var high: Float = 0
@@ -163,8 +167,7 @@ public final class Meter: Identifiable, ObservableObject {
   public var peak: Float = 0
   public var source: String = ""
   public var units: String = ""
-  
-  
+
   public enum Source: String {
     case codec      = "cod"
     case tx
@@ -198,7 +201,7 @@ public final class Meter: Identifiable, ObservableObject {
     case voltageAfterFuse       = "+13.8b"
     case voltageBeforeFuse      = "+13.8a"
   }
-  
+
   public enum Property: String {
     case desc
     case fps
@@ -210,4 +213,3 @@ public final class Meter: Identifiable, ObservableObject {
     case units      = "unit"
   }
 }
-

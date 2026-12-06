@@ -21,18 +21,19 @@ import Foundation
 public final class DaxMicAudio: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a DaxMicAudio with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Applies stream status to the API model.
   ///
-  /// The status handler creates the model's single microphone stream when absent, then parses the fields after the stream ID. An existing stream is reused.
+  /// The status handler creates the model's single microphone stream when absent, then parses the fields after the
+  /// stream ID. An existing stream is reused.
   /// An invalid ID is ignored. The input must be nonempty because the first
   /// element is accessed without a bounds check.
   ///
@@ -48,10 +49,10 @@ public final class DaxMicAudio: Identifiable {
       apiModel.daxMicAudio?.parse( Array(properties.dropFirst(1)) )
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized stream properties, logging and skipping unknown keys.
@@ -64,7 +65,8 @@ public final class DaxMicAudio: Identifiable {
       // check for unknown keys
       guard let token = Property(rawValue: property.key) else {
         // unknown Key, log it and ignore the Key
-        apiLog(.propertyWarning, "DaxMicAudio \(self.id.hex): unknown property, \(property.key) = \(property.value)", property.key) 
+        apiLog(.propertyWarning, "DaxMicAudio \(self.id.hex): unknown property, \(property.key) = \(property.value)",
+               property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -73,20 +75,20 @@ public final class DaxMicAudio: Identifiable {
     if _initialized == false && clientHandle != 0 {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "DaxMicAudio: ADDED Id <\(self.id.hex)> handle <\(self.clientHandle.hex)>") 
+      apiLog(.debug, "DaxMicAudio: ADDED Id <\(self.id.hex)> handle <\(self.clientHandle.hex)>")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: DaxMicAudio.Property, value: String) {
     switch property {
-      
+
     case .clientHandle: clientHandle = value.handle ?? 0
     case .ip:           ip = value
     case .type:         break  // included to inhibit unknown token warnings
@@ -95,9 +97,9 @@ public final class DaxMicAudio: Identifiable {
 
   // ------------------------------------------------------------------------------
   // MARK: - Public Properties
-  
+
   public let id: UInt32
-  
+
   public var clientHandle: UInt32 = 0
   public var ip = ""
   /// Microphone gain setting. Values are clamped to 0...100.
@@ -116,34 +118,34 @@ public final class DaxMicAudio: Identifiable {
           micGainScalar = 0.0
           return
         }
-        let db_min:Float = -10.0;
-        let db_max:Float = +10.0;
-        let db:Float = db_min + (Float(micGain) / 100.0) * (db_max - db_min);
-        micGainScalar = pow(10.0, db / 20.0);
+        let minimumDecibels: Float = -10.0
+        let maximumDecibels: Float = +10.0
+        let decibels: Float = minimumDecibels + (Float(micGain) / 100.0) * (maximumDecibels - minimumDecibels)
+        micGainScalar = pow(10.0, decibels / 20.0)
       }
     }}}
   /// Scalar last calculated by the gain observer.
   public internal(set) var micGainScalar: Float = 0
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case clientHandle = "client_handle"
     case ip
     case type
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Private Properties
-  
+
   private var _initialized = false
   private var _rxLostPacketCount = 0
   private var _rxPacketCount = 0
   private var _rxSequenceNumber = -1
   private var _streamActive = false
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /// Builds a `stream create type=dax_mic` protocol command; it does not send it.
   public static func create() -> String {
     "stream create type=dax_mic"

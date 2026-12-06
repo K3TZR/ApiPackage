@@ -23,7 +23,6 @@ let package = Package(
        // AudioPackage
       .target( name: "AudioPackage", dependencies: [
         .target(name: "RingBufferPackage"),
-//        .target(name: "ApiPackage"),
       ]),
 
       // RingBufferPackage

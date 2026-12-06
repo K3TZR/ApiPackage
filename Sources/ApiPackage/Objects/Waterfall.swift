@@ -16,15 +16,15 @@ import Foundation
 public final class Waterfall: Identifiable {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a Waterfall with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /* ----- from the FlexApi source -----
    display panafall set 0x" + _stream_id.ToString("X") + " rxant=" + _rxant);
    display panafall set 0x" + _stream_id.ToString("X") + " rfgain=" + _rfGain);
@@ -41,7 +41,7 @@ public final class Waterfall: Identifiable {
    display panafall set 0x" + _stream_id.ToString("X") + " gradient_index=" + _fallGradientIndex.ToString());
    display panafall remove 0x" + _stream_id.ToString("X"));
    */
-  
+
   /// Builds a `display panafall remove` protocol command; it does not send it.
   public static func remove(id: UInt32) -> String {
     "display panafall remove \(id.hex)"
@@ -50,10 +50,10 @@ public final class Waterfall: Identifiable {
   public static func set(id: UInt32, property: Property, value: String) -> String {
     "display panafall set \(id.hex) \(property.rawValue)=\(value)"
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Creates, updates, or removes the matching object in the API model.
   ///
   /// The first key is parsed as a hexadecimal stream ID. When `inUse` is true,
@@ -78,7 +78,7 @@ public final class Waterfall: Identifiable {
         }
         // parse
         waterfall.parse(Array(properties.dropFirst(1)))
-        
+
       } else {
         // remove
         if let index = index {
@@ -112,10 +112,10 @@ public final class Waterfall: Identifiable {
 //      }
 //    }
 //  }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse Waterfall properties
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized radio status properties, logging unknown keys.
@@ -127,7 +127,10 @@ public final class Waterfall: Identifiable {
       // check for unknown Keys
       guard let token = Waterfall.Property(rawValue: property.key) else {
         // log it and ignore the Key
-        apiLog(.propertyWarning, "Waterfall: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>", property.key)
+        apiLog(
+          .propertyWarning,
+          "Waterfall: Id <\(self.id.hex)> unknown property <\(property.key) = \(property.value)>",
+               property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -136,20 +139,20 @@ public final class Waterfall: Identifiable {
     if _initialized == false && panadapterId != 0 {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "Waterfall: ADDED Id <\(self.id.hex)> handle <\(self.clientHandle.hex)>") 
+      apiLog(.debug, "Waterfall: ADDED Id <\(self.id.hex)> handle <\(self.clientHandle.hex)>")
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Waterfall.Property, value: String) {
     switch property {
-      
+
     case .autoBlackEnabled:   autoBlackEnabled = value.bValue
     case .blackLevel:         blackLevel = value.iValue
     case .clientHandle:       clientHandle = value.handle ?? 0
@@ -165,7 +168,7 @@ public final class Waterfall: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   public let id: UInt32
 
   public var autoBlackEnabled = false
@@ -176,7 +179,7 @@ public final class Waterfall: Identifiable {
   public var gradientIndex = 0
   public var lineDuration = 0
   public var panadapterId: UInt32?
-  
+
   public var selectedGradient = Waterfall.gradients[0]
 
   public static let gradients = [
@@ -187,18 +190,18 @@ public final class Waterfall: Identifiable {
     "Purple",
     "Tritanopia"
   ]
-    
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case clientHandle         = "client_handle"   // New Api only
-    
+
     // on Waterfall
     case autoBlackEnabled     = "auto_black"
     case blackLevel           = "black_level"
     case colorGain            = "color_gain"
     case gradientIndex        = "gradient_index"
     case lineDuration         = "line_duration"
-    
+
     // unused here
     case available
     case band
@@ -219,7 +222,6 @@ public final class Waterfall: Identifiable {
     case xPixels              = "x_pixels"
     case xvtr
   }
-  
+
   private var _initialized = false
 }
-

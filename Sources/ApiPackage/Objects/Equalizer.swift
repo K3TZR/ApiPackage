@@ -23,10 +23,10 @@ public final class Equalizer: Identifiable {
   public init(_ id: String) {
     self.id = id
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Creates, updates, or removes the corresponding model collection entry.
   ///
   /// The first key provides the string ID. When `inUse` is true the
@@ -39,12 +39,12 @@ public final class Equalizer: Identifiable {
   ///   - properties: Status pairs beginning with the object ID.
   ///   - inUse: Whether to create/update rather than remove the entry.
   public static func status(_ apiModel: ApiModel, _ properties: KeyValuesArray, _ inUse: Bool) {
-    
+
     // get the id
     let id = properties[0].key
     if id == "tx" || id == "rx" { return } // legacy equalizer ids, ignore
     let index = apiModel.equalizers.firstIndex(where: { $0.id == id })
-    
+
     // is it in use?
     if inUse {
       let equalizer: Equalizer
@@ -58,7 +58,7 @@ public final class Equalizer: Identifiable {
       }
       // parse
       equalizer.parse(Array(properties.dropFirst(1)) )
-      
+
     } else {
       // remove
       if let index {
@@ -72,7 +72,7 @@ public final class Equalizer: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse key/value pairs
   /// - Parameter properties:       a KeyValuesArray
   /// Applies recognized status properties and logs unknown keys.
@@ -84,7 +84,8 @@ public final class Equalizer: Identifiable {
       // check for unknown Keys
       guard let token = Property(rawValue: property.key) else {
         // log it and ignore the Key
-        apiLog(.propertyWarning, "Equalizer: Id <\(id)> unknown property <\(property.key) = \(property.value)>", property.key) 
+        apiLog(.propertyWarning, "Equalizer: Id <\(id)> unknown property <\(property.key) = \(property.value)>",
+               property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -95,17 +96,17 @@ public final class Equalizer: Identifiable {
       _initialized = true
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Equalizer.Property, value: String) {
     switch property {
-      
+
     case .eqEnabled:  eqEnabled = value.bValue
     case .hz63:       hz63 = value.iValue
     case .hz125:      hz125 = value.iValue
@@ -120,7 +121,7 @@ public final class Equalizer: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Properties
-  
+
   public let id: String
 
   public var eqEnabled = false
@@ -132,8 +133,7 @@ public final class Equalizer: Identifiable {
   public var hz2000: Int = 0
   public var hz4000: Int = 0
   public var hz8000: Int = 0
-  
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     // properties received from the radio
@@ -162,7 +162,7 @@ public final class Equalizer: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Private Properties
-  
+
   private var _initialized = false
 
   /* ----- from the FlexApi source -----

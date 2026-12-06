@@ -17,12 +17,12 @@ import Foundation
 public final class Wan {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   public init() {}
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   /// Parse status message
   /// - Parameter properties:       a KeyValuesArray
   /// Applies WAN status properties, skipping and logging unknown keys.
@@ -45,20 +45,23 @@ public final class Wan {
     if _initialized == false {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "Wan: initialized RadioAuthenticated <\(self.radioAuthenticated)> ServerConnected <\(self.serverConnected)>") 
+      apiLog(
+        .debug,
+        "Wan: initialized RadioAuthenticated <\(self.radioAuthenticated)> ServerConnected <\(self.serverConnected)>"
+      )
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: Wan.Property, value: String) {
     switch property {
-      
+
     case .serverConnected:      serverConnected = value.bValue
     case .radioAuthenticated:   radioAuthenticated = value.bValue
     case .publicTlsPort:        publicTlsPort = value.iValue
@@ -71,7 +74,7 @@ public final class Wan {
 
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   /// Whether the radio reports successful WAN authentication.
   public internal(set) var radioAuthenticated: Bool = false
   /// Whether the radio reports a WAN server connection.
@@ -86,7 +89,7 @@ public final class Wan {
   public internal(set) var publicUpnpUdpPort: Int = -1
   /// Whether the radio reports UPnP support.
   public internal(set) var upnpSupported: Bool = false
-  
+
   public enum Property: String {
     case publicTlsPort      = "public_tls_port"
     case publicUdpPort      = "public_udp_port"
@@ -96,7 +99,7 @@ public final class Wan {
     case serverConnected    = "server_connected"
     case upnpSupported      = "upnp_supported"
   }
-  
+
   private var _initialized = false
 
 }

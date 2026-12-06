@@ -21,7 +21,7 @@ import Foundation
 public final class RemoteRxAudio: Identifiable {
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a RemoteRxAudio with the supplied identifier and default state.
   public init(_ id: UInt32) {
     self.id = id
@@ -29,10 +29,11 @@ public final class RemoteRxAudio: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
-  
+
   /// Applies stream status to the API model.
   ///
-  /// The status handler creates the model's single remote receive stream when absent and parses properties after the first two fields. An existing stream is reused.
+  /// The status handler creates the model's single remote receive stream when absent and parses properties after
+  /// the first two fields. An existing stream is reused.
   /// An invalid ID is ignored. The input must be nonempty because the first
   /// element is accessed without a bounds check.
   ///
@@ -51,7 +52,7 @@ public final class RemoteRxAudio: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public parse method
-  
+
   ///  Parse RemoteRxAudio key/value pairs
   /// - Parameter properties: a KeyValuesArray
   /// Applies recognized stream properties, logging and skipping unknown keys.
@@ -64,7 +65,8 @@ public final class RemoteRxAudio: Identifiable {
       // check for unknown Keys
       guard let token = Property(rawValue: property.key) else {
         // log it and ignore the Key
-        apiLog(.propertyWarning, "RemoteRxAudio \(self.id.hex): unknown property <\(property.key) = \(property.value)>", property.key)
+        apiLog(.propertyWarning, "RemoteRxAudio \(self.id.hex): unknown property <\(property.key) = \(property.value)>",
+               property.key)
         continue
       }
       self.apply(property: token, value: property.value)
@@ -73,20 +75,23 @@ public final class RemoteRxAudio: Identifiable {
     if _initialized == false && clientHandle != 0 {
       // NO, it is now
       _initialized = true
-      apiLog(.debug, "RemoteRxAudio: ADDED Id <\(self.id.hex)> compression <\(self.compression)> handle <\(self.clientHandle.hex)>") 
+      apiLog(
+        .debug,
+        "RemoteRxAudio: ADDED Id <\(self.id.hex)> compression <\(self.compression)> handle <\(self.clientHandle.hex)>"
+      )
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
+
   /// Apply a single property value
   /// - Parameters:
   ///   - property: Property enum value
   ///   - value: String to apply
   private func apply(property: RemoteRxAudio.Property, value: String) {
     switch property {
-      
+
     case .clientHandle: clientHandle = value.handle ?? 0
     case .compression:  compression = value.lowercased()
     case .ip:           ip = value
@@ -95,39 +100,40 @@ public final class RemoteRxAudio: Identifiable {
 
   // ----------------------------------------------------------------------------
   // MARK: - Public Properties
-  
+
   public let id: UInt32
-  
+
   public var clientHandle: UInt32 = 0
   public var compression = ""
   public var ip = ""
-  
-  public enum Compression : String {
+
+  public enum Compression: String {
     case opus
     case none
   }
-  
+
   /// Status property names and their wire-protocol keys.
   public enum Property: String {
     case clientHandle = "client_handle"
     case compression
     case ip
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Properties
-  
+
   private var _initialized = false
   private var _rxLostPacketCount = 0
   private var _rxPacketCount = 0
   private var _rxSequenceNumber = -1
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
-  
+
   /// Builds a `stream create type=` protocol command; it does not send it.
   public static func create(compressed: Bool) -> String {
-    "stream create type=\(StreamType.remoteRxAudioStream.rawValue) compression=\(compressed ? Compression.opus.rawValue : Compression.none.rawValue)"
+    let compression = compressed ? Compression.opus.rawValue : Compression.none.rawValue
+    return "stream create type=\(StreamType.remoteRxAudioStream.rawValue) compression=\(compression)"
   }
   /// Builds a `stream remove` protocol command; it does not send it.
   public static func remove(_ id: UInt32) -> String {
