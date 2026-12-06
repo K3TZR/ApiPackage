@@ -19,7 +19,7 @@ public protocol TcpProcessor: AnyObject {
   ///   - text: Message text supplied by the caller. Framing and terminator
   ///     removal depend on the caller.
   ///   - isInput: True for an incoming message and false for an outgoing one.
-  func tcpProcessor(_ text: String , isInput: Bool)
+  func tcpProcessor(_ text: String, isInput: Bool)
 }
 
 /// Receives stream frames whose concrete type is supplied by the caller.
@@ -48,7 +48,6 @@ public protocol AudioStreamHandler: AnyObject {
   func sendAudio(buffer: [UInt8], samples: Int)
 }
 
-
 /// Handles DAX audio data for an output path.
 ///
 /// The protocol communicates whether the producer selected reduced bandwidth;
@@ -63,7 +62,7 @@ public protocol DaxAudioOutputHandler: AnyObject {
   ///     the Float32 format when false.
   func daxAudioOutputHandler(payload: [UInt8], reducedBW: Bool)
 }
-  
+
 /// Handles DAX audio data for an input path.
 ///
 /// The protocol communicates whether the producer selected reduced bandwidth;

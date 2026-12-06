@@ -18,7 +18,7 @@ import Foundation
 /// a reply. Access across actor boundaries requires `await`.
 final public actor ReplyDictionary {
   private var replyEntries = [Int: ReplyEntry]()
-  
+
   /// Stores an entry for a sequence number, replacing any existing entry.
   ///
   /// - Parameters:
@@ -27,7 +27,7 @@ final public actor ReplyDictionary {
   public func add(_ sequenceNumber: Int, _ replyEntry: ReplyEntry) {
     replyEntries[sequenceNumber] = replyEntry
   }
-  
+
   /// Removes the entry for a sequence number, if one exists.
   ///
   /// This method does not invoke the removed entry's handler.
@@ -63,7 +63,7 @@ final public actor ReplyDictionary {
 /// handling.
 final public actor Sequencer {
   private var sequenceNumber: Int = 0
-  
+
   /// Increments the counter and returns its new value.
   ///
   /// Integer overflow is not handled.
@@ -71,7 +71,7 @@ final public actor Sequencer {
     sequenceNumber += 1
     return sequenceNumber
   }
-  
+
   /// Sets the counter to zero; the next generated value will be one.
   public func reset() {
     sequenceNumber = 0
@@ -99,7 +99,7 @@ public struct ReplyEntry: Sendable {
   public let replyHandler: ReplyHandler?
   /// Time at which this entry was created.
   public let timeStamp: Date = Date()
-  
+
   /// Creates a reply entry and records the current time.
   ///
   /// - Parameters:

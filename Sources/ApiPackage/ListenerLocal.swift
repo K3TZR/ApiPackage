@@ -86,10 +86,10 @@ actor ListenerLocalActor {
 /// processing already scheduled on the main actor.
 @MainActor
 public final class ListenerLocal: NSObject, ObservableObject {
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a listener associated with an API model.
   ///
   /// This initializer schedules registration of the receive callback but does
@@ -103,7 +103,7 @@ public final class ListenerLocal: NSObject, ObservableObject {
     self._api = apiModel
     self.socketActor = ListenerLocalActor()
     super.init()
-    
+
     Task { [weak self] in
       guard let self = self else { return }
       await self.socketActor.setOnReceiveData { [weak self] data, _ in
@@ -111,7 +111,7 @@ public final class ListenerLocal: NSObject, ObservableObject {
       }
     }
   }
-  
+
   /// Schedules callback removal and socket closure when the listener is released.
   deinit {
     let actor = socketActor
@@ -120,10 +120,10 @@ public final class ListenerLocal: NSObject, ObservableObject {
       await actor.stop()
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public API
-  
+
   /// Binds a reusable IPv4 UDP socket and starts receiving discovery datagrams.
   ///
   /// A successful call replaces the previous socket. A failed binding leaves
@@ -137,7 +137,7 @@ public final class ListenerLocal: NSObject, ObservableObject {
   public func start(port: Int) async throws {
     try await socketActor.start(port: port)
   }
-  
+
   /// Requests closure of the current socket.
   ///
   /// The operation returns after the socket actor has cancelled the receive
@@ -146,14 +146,14 @@ public final class ListenerLocal: NSObject, ObservableObject {
   public func stop() async {
     await socketActor.stop()
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private
-  
+
   nonisolated private let _api: ApiModel
-  
+
   private let socketActor: ListenerLocalActor
-  
+
   /// Decodes and forwards a received discovery datagram on the main actor.
   ///
   /// The structured parser uses non-strict mode. On a parsing error, the
@@ -177,6 +177,8 @@ public final class ListenerLocal: NSObject, ObservableObject {
       } catch {
         apiLog(.error, "Local Listener: discovery payload parse failed: \(error)")
         // Fallback legacy parsing to avoid dropping packets in production
+        // Lossy decoding preserves the legacy fallback for malformed UTF-8.
+        // swiftlint:disable:next optional_data_string_conversion
         let fallbackString = String(decoding: vita.payloadData, as: UTF8.self)
           .trimmingCharacters(in: .controlCharacters)
           .trimmingCharacters(in: CharacterSet(charactersIn: "\0"))
@@ -188,4 +190,3 @@ public final class ListenerLocal: NSObject, ObservableObject {
     }
   }
 }
-

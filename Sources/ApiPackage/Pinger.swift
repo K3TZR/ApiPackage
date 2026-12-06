@@ -26,7 +26,7 @@ import SwiftUI
 public final class Pinger {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates and immediately starts a repeating ping timer.
   ///
   /// - Parameters:
@@ -59,10 +59,10 @@ public final class Pinger {
     pingTimer.setEventHandler {}
     pingTimer.cancel()
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   /// Model used to schedule each TCP ping.
   private let apiModel: ApiModel
   /// Repeating timer whose handler runs on the main queue.
@@ -70,4 +70,3 @@ public final class Pinger {
   /// Interval supplied at initialization, in seconds.
   private let pingInterval: Int
 }
-

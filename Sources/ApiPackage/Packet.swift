@@ -30,10 +30,10 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
   public static func < (lhs: Packet, rhs: Packet) -> Bool {
       lhs.nickname + lhs.model < rhs.nickname + rhs.model
     }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Parses discovery properties from the given source.
   ///
   /// Nonoptional numeric values use zero when integer parsing fails; optional
@@ -46,7 +46,7 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
   ///   - properties: Key/value pairs in the order they were received.
   public init(_ source: PacketSource, _ properties: KeyValuesArray) {
     self.source = source
-    
+
     // process each key/value pair, <key=value>
     for property in properties {
       // check for unknown Keys
@@ -58,17 +58,18 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
       self.apply(property: token, value: property.value)
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private Methods
-  
-  /// Converts one recognized protocol property and updates its stored field.
-  ///
-  /// Local and SmartLink aliases for host, IP, and nickname map to the same
-  /// fields. Values not supplied by discovery retain their defaults.
+
+  // Each protocol key maps directly to a stored property.
+  // Converts one recognized protocol property and updates its stored field.
+  // Local and SmartLink aliases for host, IP, and nickname map to the same
+  // fields. Values not supplied by discovery retain their defaults.
+  // swiftlint:disable:next cyclomatic_complexity
   private mutating func apply(property: Packet.Property, value: String) {
     switch property {
-      
+
       // these fields in the received packet are copied to the Packet struct
     case .availableClients:           availableClients = value.iValue
     case .availablePanadapters:       availablePanadapters = value.iValue
@@ -77,11 +78,11 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
     case .discoveryProtocolVersion:   discoveryProtocolVersion = value
     case .externalPortLink:           externalPortLink = value.bValue
     case .fpcMac:                     fpcMac = value
-    case .guiClientHandles:           guiClientHandles = value.replacingOccurrences(of: "\u{7F}", with: "").valuesArray(delimiter: ",")
-    case .guiClientHosts:             guiClientHosts = value.replacingOccurrences(of: "\u{7F}", with: "").valuesArray(delimiter: ",")
-    case .guiClientIps:               guiClientIps = value.replacingOccurrences(of: "\u{7F}", with: "").valuesArray(delimiter: ",")
-    case .guiClientPrograms:          guiClientPrograms = value.replacingOccurrences(of: "\u{7F}", with: "").valuesArray(delimiter: ",")
-    case .guiClientStations:          guiClientStations = value.replacingOccurrences(of: "\u{7F}", with: "").valuesArray(delimiter: ",")
+    case .guiClientHandles: guiClientHandles = parseClientList(value)
+    case .guiClientHosts: guiClientHosts = parseClientList(value)
+    case .guiClientIps: guiClientIps = parseClientList(value)
+    case .guiClientPrograms: guiClientPrograms = parseClientList(value)
+    case .guiClientStations: guiClientStations = parseClientList(value)
     case .inUseHost, .inUseHostWan:   inUseHost = value
     case .inUseIp, .inUseIpWan:       inUseIp = value
     case .isSystemModel:              isSystemModel = value.bValue
@@ -107,14 +108,18 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
     case .upnpSupported:              upnpSupported = value.bValue
     case .version:                    version = value
     case .wanConnected:               wanConnected = value.bValue
-      
+
     case .lastSeen:                   break // ignore this, will only be present in Smartlink properties
     }
   }
-  
+
+  private func parseClientList(_ value: String) -> [String] {
+    value.replacingOccurrences(of: "\u{7F}", with: "").valuesArray(delimiter: ",")
+  }
+
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   /// Identifier formed by joining serial and public IP with a vertical bar.
   public var id: String { serial + "|" + publicIp }
   /// Origin of the discovery information.
@@ -211,7 +216,7 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
   private var hosts = [String]()
   private var ips = [String]()
   private var programs = [String]()
-  
+
   /// Discovery keys recognized by the parser, including local and WAN aliases.
   private enum Property: String {
     case availableClients           = "available_clients"

@@ -118,7 +118,7 @@ public enum ListenerError: String, Error {
 public final class ListenerSmartlink: NSObject, ObservableObject {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a listener without starting authentication or a connection.
   ///
   /// - Parameters:
@@ -130,21 +130,21 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   public init(_ apiModel: ApiModel, authConfig: SmartlinkAuthConfig = .production, timeout: Double = 5.0) {
     _apiModel = apiModel
     _authConfig = authConfig
-    
+
     super.init()
-    
+
     _appName = (Bundle.main.infoDictionary?["CFBundleName"] as? String) ?? "ApiPackage"
     _timeout = timeout
-    
+
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public methods
-  
+
   //  public func start(_ tokens: Tokens) async -> Tokens? {
   //      return connect(tokens)
   //  }
-  
+
   //  public func start(refreshToken: String) async -> Tokens? {
   //    if let idToken = await requestIdToken(refreshToken: refreshToken) {
   //      apiLog(.debug, "Smartlink Listener: IdToken obtained from refresh token")
@@ -153,11 +153,11 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   //    apiLog(.debug, "Smartlink Listener: Failed to obtain IdToken from refresh token")
   //    return nil
   //  }
-  
-  /// Start listening given a User / Pwd
-  /// - Parameters:
-  ///   - user:           user value
-  ///   - pwd:            user password
+
+  // Start listening given a User / Pwd
+  // - Parameters:
+  //   - user:           user value
+  //   - pwd:            user password
   //  func start(_ user: String, _ pwd: String) async -> Tokens? {
   //    if let tokens = await requestTokens(user: user, pwd: pwd) {
   //      apiLog(.debug, "Smartlink Listener: IdToken obtained from login credentials")
@@ -166,7 +166,7 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   //    apiLog(.debug, "Smartlink Listener: Failed to obtain IdToken from login credentials")
   //    return nil
   //  }
-  
+
   /// Cancels the SmartLink service connection and stops periodic pings.
   ///
   /// Buffered input is discarded and the state becomes disconnected. This
@@ -182,7 +182,7 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     apiLog(.debug, "Smartlink Listener: STOPPED")
     _state = .disconnected
   }
-  
+
   /// Requests a SmartLink connection to a radio and waits for its WAN handle.
   ///
   /// This sends an application-connect command and suspends until a
@@ -198,15 +198,15 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   /// - Throws: ``ListenerError/wanConnect`` if the connect-ready message
   ///   does not provide the required values.
   public func smartlinkConnect(for serial: String, holePunchPort: Int) async throws -> String {
-    
-    return try await withCheckedThrowingContinuation{ continuation in
+
+    return try await withCheckedThrowingContinuation { continuation in
       _awaitWanHandle = continuation
       apiLog(.debug, "Smartlink Listener: Connect sent to serial <\(serial)>")
       // send a command to SmartLink to request a connection to the specified Radio
       sendTlsCommand("application connect serial=\(serial) hole_punch_port=\(holePunchPort)")
     }
   }
-  
+
   /// Sends a request to disconnect users from a SmartLink radio.
   ///
   /// The command is sent asynchronously and no reply is awaited.
@@ -217,7 +217,7 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     // send a command to SmartLink to request disconnection from the specified Radio
     sendTlsCommand("application disconnect_users serial=\(serial)")
   }
-  
+
   /// Sends a request to disconnect one client from a SmartLink radio.
   ///
   /// The command is sent asynchronously and no reply is awaited.
@@ -230,10 +230,10 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     // send a command to SmartLink to request disconnection from the specified Radio
     sendTlsCommand("application disconnect_users serial=\(serial) handle=\(handle.hex)")
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private methods
-  
+
   /// Initiates an IPv4 TLS connection to the SmartLink service.
   ///
   /// Any prior connection is cancelled and buffered input is cleared. When
@@ -295,7 +295,9 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   /// ignored.
   private func readData() {
     guard let connection = _tcpSocket else { return }
-    connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self, weak connection] data, _, complete, error in
+    connection.receive(
+      minimumIncompleteLength: 1, maximumLength: 65536
+    ) { [weak self, weak connection] data, _, complete, error in
       Task { @MainActor [weak self, weak connection] in
         guard let self, let connection, self._tcpSocket === connection else { return }
         if let data {
@@ -326,11 +328,11 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   public func sendSmartlinkTest(for serialNumber: String) {
     // insure that the WanServer is connected to SmartLink
     apiLog(.info, "Smartlink Listener:, smartLink test initiated to serial <\(serialNumber)>")
-    
+
     // send a command to SmartLink to test the connection for the specified Radio
     sendTlsCommand("application test_connection serial=\(serialNumber)", timeout: _timeout)
   }
-  
+
   /// Sends a UTF-8 command terminated by a newline on the current connection.
   ///
   /// A non-ready state produces a warning but does not prevent a send if a
@@ -351,7 +353,7 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
       if let error { apiLog(.error, "Smartlink Listener: send failed: \(error)") }
     })
   }
-  
+
   /// Starts a ten-second repeating timer that schedules pings on the main actor.
   ///
   /// If a timer already exists, this method leaves it unchanged.
@@ -359,10 +361,10 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     if _pingTimer != nil { return }
     // create the timer's dispatch source
     _pingTimer = DispatchSource.makeTimerSource(queue: .main)
-    
+
     // Setup the timer
     _pingTimer?.schedule(deadline: .now() + .seconds(10), repeating: .seconds(10))
-    
+
     // set the event handler
     _pingTimer?.setEventHandler { [weak self] in
       self?.sendTlsCommand("ping from client", timeout: -1)
@@ -371,16 +373,15 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     _pingTimer?.resume()
     apiLog(.debug, "Smartlink Listener: STARTED pinging")
   }
-  
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   private enum ConnectionState { case disconnected, connecting, tlsSecuring, ready, stopping }
-  
+
   private var _authConfig: SmartlinkAuthConfig
   private var _state: ConnectionState = .disconnected
-  
+
   private var _appName: String?
   private var _awaitWanHandle: CheckedContinuation<String, Error>?
   private var _callsign: String?
@@ -403,17 +404,17 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   private var _timeout = 0.0                // seconds
   private var _user: String?
   private var wanHandle: String?
-  
+
   private let kSmartlinkHost = "smartlink.flexradio.com"
   private let kSmartlinkPort: UInt16 = 443
   private let kPlatform = "macOS"
-  
+
   private let kApplicationJson    = "application/json"
   private let kHttpHeaderField    = "content-type"
   private let kHttpPost           = "POST"
   private let kGrantType          = "password"
   private let kGrantTypeRefresh   = "urn:ietf:params:oauth:grant-type:jwt-bearer"
-  
+
   private let kKeyClientId        = "client_id"       // dictionary keys
   private let kKeyConnection      = "connection"
   private let kKeyDevice          = "device"
@@ -424,7 +425,7 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   private let kKeyScope           = "scope"
   private let kKeyTarget          = "target"
   private let kKeyUserName        = "username"
-  
+
   private let kDefaultPicture     = "person.fill"
 }
 
@@ -432,16 +433,22 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
 // MARK: - ListenerSmartlink extension - Smartlink authentication
 
 extension ListenerSmartlink {
-  
+
   private struct TokenResponse: Decodable {
-    let id_token: String?
-    let refresh_token: String?
+    let idToken: String?
+    let refreshToken: String?
+
+    // swiftlint:disable:next nesting
+    enum CodingKeys: String, CodingKey {
+      case idToken = "id_token"
+      case refreshToken = "refresh_token"
+    }
   }
 
   private struct TokenHTTPError: Error {
     let statusCode: Int
   }
-  
+
   /// Requests an ID token and refresh token using a username and password.
   ///
   /// The configured authentication endpoint receives a JSON POST. A result is
@@ -460,16 +467,16 @@ extension ListenerSmartlink {
     var request = URLRequest(url: url)
     request.httpMethod = kHttpPost
     request.addValue(kApplicationJson, forHTTPHeaderField: kHttpHeaderField)
-    
+
     // add the body data & perform the request
     if let data = createTokensBodyData(user: user, password: password) {
       request.httpBody = data
-      
+
       do {
         let result: TokenResponse = try await performRequest(request)
-        if let id = result.id_token, isValid(id) {
+        if let id = result.idToken, isValid(id) {
           updateClaims(from: id)
-          if let refresh = result.refresh_token {
+          if let refresh = result.refreshToken {
             return Tokens(id, refresh)
           }
         }
@@ -482,7 +489,7 @@ extension ListenerSmartlink {
     // invalid Id Token or request failure
     return nil
   }
-  
+
   /// Exchanges a refresh token for an ID token and retains any rotated refresh token.
   public func refreshTokens(_ refreshToken: String) async -> Tokens? {
     var request = URLRequest(url: _authConfig.delegationURL)
@@ -492,7 +499,7 @@ extension ListenerSmartlink {
     request.httpBody = data
     do {
       let result: TokenResponse = try await performRequest(request)
-      guard let id = result.id_token else {
+      guard let id = result.idToken else {
         apiLog(.info, "Smartlink Listener: Refresh response did not contain an ID token")
         return nil
       }
@@ -501,7 +508,7 @@ extension ListenerSmartlink {
         return nil
       }
       updateClaims(from: id)
-      return Tokens(id, result.refresh_token ?? refreshToken)
+      return Tokens(id, result.refreshToken ?? refreshToken)
     } catch let error as TokenHTTPError {
       apiLog(.info, "Smartlink Listener: IdToken refresh failed with HTTP status <\(error.statusCode)>")
       return nil
@@ -530,10 +537,10 @@ extension ListenerSmartlink {
     }
     return false
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Private methods
-  
+
   /// Performs a URL request and decodes its JSON response.
   ///
   /// HTTP responses outside the 2xx range report their status code.
@@ -547,25 +554,25 @@ extension ListenerSmartlink {
     }
     return try JSONDecoder().decode(T.self, from: responseData)
   }
-  
+
   /// Create the Body Data for obtaining an Id Token give a Refresh Token
   /// - Returns:                    the Data (if created)
   private func createRefreshTokenBodyData(for refreshToken: String) -> Data? {
-    var dict = [String : String]()
-    
+    var dict = [String: String]()
+
     dict[kKeyClientId]      = _authConfig.clientId
     dict[kKeyGrantType]     = kGrantTypeRefresh
     dict[kKeyRefreshToken]  = refreshToken
     dict[kKeyScope]         = _authConfig.scope
-    
+
     return serialize(dict)
   }
-  
+
   /// Create the Body Data for obtaining an Id Token given a User Id / Password
   /// - Returns:                    the Data (if created)
   private func createTokensBodyData(user: String, password: String) -> Data? {
-    var dict = [String : String]()
-    
+    var dict = [String: String]()
+
     dict[kKeyClientId]      = _authConfig.clientId
     dict[kKeyConnection]    = _authConfig.connection
     dict[kKeyDevice]        = _authConfig.device
@@ -573,18 +580,18 @@ extension ListenerSmartlink {
     dict[kKeyPassword]      = password
     dict[kKeyScope]         = _authConfig.scope
     dict[kKeyUserName]      = user
-    
+
     return serialize(dict)
   }
-  
+
   /// Convert a JSON dictionary to a Data
   /// - Parameter dict:   the dictionary
   /// - Returns:          a Data
-  private func serialize(_ dict: Dictionary<String,String>) -> Data? {
+  private func serialize(_ dict: [String: String]) -> Data? {
     // try to serialize the data
     return try? JSONSerialization.data(withJSONObject: dict)
   }
-  
+
   /// Schedules an update of the stored image from a token's picture claim.
   ///
   /// An absent or unusable picture falls back to a system image. This method
@@ -600,13 +607,12 @@ extension ListenerSmartlink {
       }
     }
   }
-  
-  
+
   private func getImage(_ claimString: String?) async -> Image {
     guard let urlString = claimString, let url = URL(string: urlString) else {
       return Image(systemName: kDefaultPicture)
     }
-    
+
     do {
       let (data, _) = try await URLSession.shared.data(from: url)
       if let image = imageFromData(data) {
@@ -614,13 +620,13 @@ extension ListenerSmartlink {
       } else {
         return Image(systemName: kDefaultPicture)
       }
-      
+
     } catch {
       apiLog(.error, "Smartlink Listener: Error loading image <\(error)>")
     }
     return Image(systemName: kDefaultPicture)
   }
-  
+
   func imageFromData(_ data: Data) -> Image? {
 #if os(macOS)
     if let nsImage = NSImage(data: data) {
@@ -633,14 +639,14 @@ extension ListenerSmartlink {
 #endif
     return nil
   }
-  
+
 }
 
 // ----------------------------------------------------------------------------
 // MARK: - ListenerSmartlink extension - Smartlink data Parsing
 
 extension ListenerSmartlink {
-  
+
   /// Parses a newline-delimited SmartLink service message.
   ///
   /// Application and radio messages are routed to their respective parsers;
@@ -652,10 +658,10 @@ extension ListenerSmartlink {
     enum Property: String {
       case application
       case radio
-      case Received
+      case received = "Received"
     }
     let msg = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    
+
     let properties = msg.keyValuesArray()
     guard let first = properties.first, let token = Property(rawValue: first.key) else {
       // log it
@@ -664,16 +670,16 @@ extension ListenerSmartlink {
     }
     // which primary message type?
     switch token {
-      
+
     case .application:    parseApplication(Array(properties.dropFirst()))
     case .radio:          parseRadio(Array(properties.dropFirst()), msg: msg)
-    case .Received:       break   // ignore message on Test connection
+    case .received:       break   // ignore message on Test connection
     }
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Private methods
-  
+
   /// Parse a received "application" message
   /// - Parameter properties:        message KeyValue pairs
   private func parseApplication(_ properties: KeyValuesArray) {
@@ -682,19 +688,19 @@ extension ListenerSmartlink {
       case registrationInvalid = "registration_invalid"
       case userSettings        = "user_settings"
     }
-    
+
     guard let first = properties.first, let token = Property(rawValue: first.key) else {
       apiLog(.warning, "Smartlink Listener: unknown application property <\(properties.first?.key ?? "")>")
       return
     }
     switch token {
-      
+
     case .info:                     parseApplicationInfo(Array(properties.dropFirst()))
     case .registrationInvalid:      parseRegistrationInvalid(properties)
     case .userSettings:             parseUserSettings(Array(properties.dropFirst()))
     }
   }
-  
+
   /// Parse a received "radio" message
   /// - Parameter msg:        the message (after the primary type)
   private func parseRadio(_ properties: KeyValuesArray, msg: String) {
@@ -703,30 +709,30 @@ extension ListenerSmartlink {
       case list
       case testConnection = "test_connection"
     }
-    
+
     guard let first = properties.first, let token = Property(rawValue: first.key) else {
       apiLog(.warning, "Smartlink Listener: unknown radio property <\(properties.first?.key ?? "")>")
       return
     }
     // which secondary message type?
     switch token {
-      
+
     case .connectReady:
       parseRadioConnectReady(Array(properties.dropFirst()))
     case .list:               parseRadioList(msg.dropFirst(11))
     case .testConnection:     parseTestConnectionResults(Array(properties.dropFirst()))
     }
   }
-  
+
   /// Parse a received "application" message
   /// - Parameter properties:         a KeyValuesArray
   private func parseApplicationInfo(_ properties: KeyValuesArray) {
     enum Property: String {
       case publicIp = "public_ip"
     }
-    
+
     apiLog(.debug, "Smartlink Listener: ApplicationInfo received")
-    
+
     // process each key/value pair, <key=value>
     for property in properties {
       guard let token = Property(rawValue: property.key) else {
@@ -734,26 +740,28 @@ extension ListenerSmartlink {
         continue
       }
       switch token {
-        
+
       case .publicIp:       _publicIp = property.value
       }
       if _publicIp != nil {
         // stream it
-        
+
         // NOTE:
         //        Task {
-        //        _listenerModel.statusUpdate(WanStatus(.publicIp, _firstName! + " " + _lastName!, _callsign!, _serial, wanHandle, _publicIp))
+        //        _listenerModel.statusUpdate(WanStatus(.publicIp, _firstName! + " " + _lastName!,
+        //                                              _callsign!, _serial, wanHandle, _publicIp))
         //        }
       }
     }
   }
-  
+
   /// Respond to an Invalid registration
   /// - Parameter msg:                the message text
   private func parseRegistrationInvalid(_ properties: KeyValuesArray) {
-    apiLog(.warning, "Smartlink Listener: invalid registration \(properties.count == 3 ? "<\(properties[2].key)>" : "<>")")
+    let detail = properties.count == 3 ? "<\(properties[2].key)>" : "<>"
+    apiLog(.warning, "Smartlink Listener: invalid registration \(detail)")
   }
-  
+
   /// Parse a received "user settings" message
   /// - Parameter properties:         a KeyValuesArray
   private func parseUserSettings(_ properties: KeyValuesArray) {
@@ -762,9 +770,9 @@ extension ListenerSmartlink {
       case firstName    = "first_name"
       case lastName     = "last_name"
     }
-    
+
     apiLog(.debug, "Smartlink Listener: UserSettings received")
-    
+
     // process each key/value pair, <key=value>
     for property in properties {
       guard let token = Property(rawValue: property.key) else {
@@ -772,21 +780,22 @@ extension ListenerSmartlink {
         continue
       }
       switch token {
-        
+
       case .callsign:       _callsign = property.value
       case .firstName:      _firstName = property.value
       case .lastName:       _lastName = property.value
       }
     }
-    
+
     if _firstName != nil && _lastName != nil && _callsign != nil {
       // NOTE:
       //      Task {
-      //      _listenerModel.statusUpdate(WanStatus(.settings, _firstName! + " " + _lastName!, _callsign!, _serial, wanHandle, _publicIp))
+      //      _listenerModel.statusUpdate(WanStatus(.settings, _firstName! + " " + _lastName!,
+      //                                            _callsign!, _serial, wanHandle, _publicIp))
       //      }
     }
   }
-  
+
   /// Parse a received "connect ready" message
   /// - Parameter properties:         a KeyValuesArray
   private func parseRadioConnectReady(_ properties: KeyValuesArray) {
@@ -794,28 +803,28 @@ extension ListenerSmartlink {
       case handle
       case serial
     }
-    
+
     apiLog(.debug, "Smartlink Listener: ConnectReady received")
-    
+
     for property in properties {
       guard let token = Property(rawValue: property.key) else {
         apiLog(.warning, "Smartlink Listener: unknown connect property, \(property.key)")
         continue
       }
       switch token {
-        
+
       case .handle:         wanHandle = property.value
       case .serial:         _serial = property.value
       }
     }
-    if let wanHandle = wanHandle, let _ = _serial {
+    if let wanHandle = wanHandle, _serial != nil {
       _awaitWanHandle?.resume(returning: wanHandle)
     } else {
       _awaitWanHandle?.resume(throwing: ListenerError.wanConnect)
     }
     _awaitWanHandle = nil
   }
-  
+
   /// Processes the pipe-separated radio list from a service message.
   ///
   /// Each nonempty entry is parsed locally and its original key/value pairs
@@ -826,13 +835,13 @@ extension ListenerSmartlink {
   private func parseRadioList(_ msg: String.SubSequence) {
     // Several radios are possible, separate list into its components
     let radioMessages = msg.components(separatedBy: "|")
-    
+
     for message in radioMessages where !message.isEmpty {
       let properties = message.keyValuesArray()
       var packet = Packet(.smartlink, properties)
       var publicTlsPortToUse: Int?
       var publicUdpPortToUse: Int?
-      
+
       // Prefer manually defined forwarded ports if available
       if let tlsPort = packet.publicTlsPort, let udpPort = packet.publicUdpPort {
         publicTlsPortToUse = tlsPort
@@ -845,28 +854,29 @@ extension ListenerSmartlink {
         publicUdpPortToUse = udpPort
         packet.isPortForwardOn = false
       }
-      
+
       if !packet.upnpSupported && !packet.isPortForwardOn {
+        // swiftlint:disable:next todo
         // TODO: Check NAT for preserve_ports — necessary for hole punching
         packet.requiresHolePunch = true
       }
-      
+
       packet.publicTlsPort = publicTlsPortToUse
       packet.publicUdpPort = publicUdpPortToUse
-      
+
       if case let .hostPort(host, _) = _tcpSocket?.currentPath?.localEndpoint {
         packet.localInterfaceIP = "\(host)"
       }
-      
+
       // Process the packet
       _apiModel?.process(packet, properties, nil)
-      
+
       // Log the parsed packet
       let nickname = packet.nickname
       apiLog(.debug, "Smartlink Listener: Radio <\(nickname)> parsed")
     }
   }
-  
+
   /// Parses connectivity test properties and schedules model updates.
   ///
   /// A snapshot of the partially populated result is scheduled after each
@@ -883,18 +893,18 @@ extension ListenerSmartlink {
       case upnpTcpPortWorking    = "upnp_tcp_port_working"
       case upnpUdpPortWorking    = "upnp_udp_port_working"
     }
-    
+
     var result = SmartlinkTestResult()
-    
+
     // process each key/value pair, <key=value>
     for property in properties {
       guard let token = Property(rawValue: property.key) else {
         apiLog(.warning, "Smartlink Listener: unknown testConnection property <\(property.key)>")
         continue
       }
-      
+
       switch token {
-        
+
       case .forwardTcpPortWorking:      result.forwardTcpPortWorking = property.value.tValue
       case .forwardUdpPortWorking:      result.forwardUdpPortWorking = property.value.tValue
       case .natSupportsHolePunch:       result.natSupportsHolePunch = property.value.tValue
@@ -902,7 +912,7 @@ extension ListenerSmartlink {
       case .upnpTcpPortWorking:         result.upnpTcpPortWorking = property.value.tValue
       case .upnpUdpPortWorking:         result.upnpUdpPortWorking = property.value.tValue
       }
-      
+
       Task { [newResult = result] in
         await MainActor.run {
           _apiModel.smartlinkTestResult = newResult
@@ -917,4 +927,4 @@ extension ListenerSmartlink {
     }
   }
 }
-
+// swiftlint:disable:this file_length

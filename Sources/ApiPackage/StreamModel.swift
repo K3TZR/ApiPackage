@@ -42,7 +42,7 @@ public struct StreamStatus {
   public var packets = 0
   /// Number of errors recorded by the owner of this value.
   public var errors = 0
-  
+
   /// Creates zeroed counters for a VITA stream category.
   public init(_ type: VitaType) {
     self.type = type
@@ -91,9 +91,9 @@ final public class StreamModel: StreamProcessor, ObservableObject {
 
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   // Statistics
-  
+
   /// Published packet and error counters, initially zero for each VITA category.
   ///
   /// The current ``streamProcessor(_:)`` implementation does not update
@@ -108,7 +108,7 @@ final public class StreamModel: StreamProcessor, ObservableObject {
     StreamStatus(.meter),               // = 6
     StreamStatus(.opus),                // = 7
     StreamStatus(.panadapter),          // = 8
-    StreamStatus(.waterfall),           // = 9
+    StreamStatus(.waterfall)           // = 9
   ]
 
   /// Optional recipient of DAX audio payloads and their VITA stream IDs.
@@ -117,7 +117,7 @@ final public class StreamModel: StreamProcessor, ObservableObject {
   /// callback. It receives no class-code or format argument. The callback is
   /// invoked synchronously from the main-actor stream processor.
   public var onDaxRxAudioPayload: (@Sendable(_ streamId: UInt32, _ payload: [UInt8]) -> Void)?
-  
+
   // single streams
 //  public var daxMicAudioStream: DaxMicAudioStream?
 //  public var daxTxAudioStream: DaxTxAudioStream?
@@ -137,15 +137,15 @@ final public class StreamModel: StreamProcessor, ObservableObject {
 //  public var daxRxAudioStreams = IdentifiedArrayOf<DaxRxAudioStream>()
 //  public var panadapterStreams = IdentifiedArrayOf<PanadapterStream>()
 //  public var waterfallStreams = IdentifiedArrayOf<WaterfallStream>()
-  
+
 //  public var rxAudioOutput: RxAudioOutput?
 //  public var daxAudioOutputs: [DaxAudioPlayer?] = Array(repeating: nil, count: 5)
-  
+
   private let api: ApiModel
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public methods
-  
+
   /// Routes one decoded packet according to its VITA class code.
   ///
   /// Normal and reduced-bandwidth DAX audio invoke the payload callback.
@@ -158,47 +158,48 @@ final public class StreamModel: StreamProcessor, ObservableObject {
   /// - Parameter vita: Decoded VITA packet containing a class code, stream ID,
   ///   and payload.
   public func streamProcessor(_ vita: Vita) async {
-    
+
     // pass Stream data to the appropriate Object
     switch vita.classCode {
     case .panadapter:
 //      await MainActor.run { stats[8].packets += 1  }
 //      //      if let object = panadapterStreams[id: vita.streamId] { object.streamProcessor(vita) }
       break
-      
+
     case .waterfall:
 //      await MainActor.run { stats[9].packets += 1  }
 //      //      if let object = await waterfallStreams[id: vita.streamId] { object.streamProcessor(vita) }
       break
-      
+
     case .daxIq24, .daxIq48, .daxIq96, .daxIq192:
 //      //      if let object = daxIqStreams[id: vita.streamId] { object.streamProcessor(vita) }
       break
-      
     case .daxAudio, .daxAudioReducedBw:
-//      if daxRxAudioStreams[id: vita.streamId] == nil { daxRxAudioStreams.append( DaxRxAudioStream(vita.streamId)) }
-//      await daxRxAudioStreams[id: vita.streamId]?.streamProcessor(vita)
+      // if daxRxAudioStreams[id: vita.streamId] == nil {
+      //   daxRxAudioStreams.append(DaxRxAudioStream(vita.streamId))
+      // }
+      // await daxRxAudioStreams[id: vita.streamId]?.streamProcessor(vita)
       onDaxRxAudioPayload?(vita.streamId, vita.payloadData)
-      break
-      
+
     case .meter:
       // update the statistics
 //      await MainActor.run { stats[6].packets += 1  }
       if meterStream == nil { meterStream = MeterStream(vita.streamId, apiModel: api) }
       meterStream?.streamProcessor(vita)
-      
+
     case .opus:
       await rxAudioOutput?.audioProcessor(vita.payloadData)
-      
+
     default:
-//      apiLog(.debug, "StreamModel: unknown Vita class code: \(vita.classCode.description()) Stream Id = \(vita.streamId.hex)") 
+//      apiLog(.debug, "StreamModel: unknown Vita class code: \(vita.classCode.description()) " +
+//             "Stream Id = \(vita.streamId.hex)")
       break
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: Public DAX Rx methods
-  
+
 //  public func daxRxAudioStop(_ channel: Int) {
 //    Task {
 //      for stream in daxRxAudioStreams where await stream.channel == channel {
@@ -208,10 +209,10 @@ final public class StreamModel: StreamProcessor, ObservableObject {
 //      }
 //    }
 //  }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: Public Remote Audio methods
-  
+
 //  public func remoteRxAudioStop()  {
 //    Task {
 //      if let id = await remoteRxAudioStream?.stop() {
@@ -233,9 +234,9 @@ final public class StreamModel: StreamProcessor, ObservableObject {
   // ----------------------------------------------------------------------------
   // MARK: - Private Stream Status methods
 
-  /// Evaluate a Status messaage
-  /// - Parameters:
-  ///   - properties: properties in KeyValuesArray form
+  // Evaluate a Status message
+  // - Parameters:
+  //   - properties: properties in KeyValuesArray form
 //  private func daxIqStreamStatus(_ properties: KeyValuesArray) {
 //    // get the id
 //    if let id = properties[0].key.streamId {
@@ -282,4 +283,3 @@ final public class StreamModel: StreamProcessor, ObservableObject {
    "stream create type=remote_audio_tx"
    */
 }
-

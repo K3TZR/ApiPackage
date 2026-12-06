@@ -82,37 +82,7 @@ public final class Tcp: @unchecked Sendable {
   /// - Throws: `POSIXError.EINVAL` if the selected port is invalid, a required
   ///   SmartLink TLS port is absent, or a hole-punch local IP is `0.0.0.0`.
   public func connect(_ packet: Packet) throws {
-    let isWan = packet.source == .smartlink
-    let portNumber: Int
-    if isWan && packet.requiresHolePunch {
-      guard packet.localInterfaceIP != "0.0.0.0" else { throw POSIXError(.EINVAL) }
-      portNumber = packet.negotiatedHolePunchPort
-    } else if isWan {
-      guard let port = packet.publicTlsPort else { throw POSIXError(.EINVAL) }
-      portNumber = port
-    } else {
-      portNumber = packet.port
-    }
-    guard let rawPort = UInt16(exactly: portNumber), let port = NWEndpoint.Port(rawValue: rawPort) else {
-      throw POSIXError(.EINVAL)
-    }
-
-    let parameters: NWParameters
-    if isWan {
-      let tls = NWProtocolTLS.Options()
-      // Radio TLS historically accepts the radio's certificate without validation.
-      sec_protocol_options_set_verify_block(tls.securityProtocolOptions, { _, _, completion in
-        completion(true)
-      }, queue)
-      parameters = NWParameters(tls: tls)
-    } else {
-      parameters = .tcp
-    }
-    (parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options)?.version = .v4
-    if isWan && packet.requiresHolePunch {
-      parameters.requiredLocalEndpoint = .hostPort(host: NWEndpoint.Host(packet.localInterfaceIP), port: port)
-    }
-    let newConnection = NWConnection(host: NWEndpoint.Host(packet.publicIp), port: port, using: parameters)
+    let newConnection = try makeConnection(for: packet)
     lock.lock()
     let oldConnection = connection
     connection = newConnection
@@ -143,6 +113,40 @@ public final class Tcp: @unchecked Sendable {
       apiLog(.debug, "Tcp: connection timed out")
       newConnection.cancel()
     }
+  }
+
+  private func makeConnection(for packet: Packet) throws -> NWConnection {
+    let isWan = packet.source == .smartlink
+    let portNumber: Int
+    if isWan && packet.requiresHolePunch {
+      guard packet.localInterfaceIP != "0.0.0.0" else { throw POSIXError(.EINVAL) }
+      portNumber = packet.negotiatedHolePunchPort
+    } else if isWan {
+      guard let port = packet.publicTlsPort else { throw POSIXError(.EINVAL) }
+      portNumber = port
+    } else {
+      portNumber = packet.port
+    }
+    guard let rawPort = UInt16(exactly: portNumber), let port = NWEndpoint.Port(rawValue: rawPort) else {
+      throw POSIXError(.EINVAL)
+    }
+
+    let parameters: NWParameters
+    if isWan {
+      let tls = NWProtocolTLS.Options()
+      // Radio TLS historically accepts the radio's certificate without validation.
+      sec_protocol_options_set_verify_block(tls.securityProtocolOptions, { _, _, completion in
+        completion(true)
+      }, queue)
+      parameters = NWParameters(tls: tls)
+    } else {
+      parameters = .tcp
+    }
+    (parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options)?.version = .v4
+    if isWan && packet.requiresHolePunch {
+      parameters.requiredLocalEndpoint = .hostPort(host: NWEndpoint.Host(packet.localInterfaceIP), port: port)
+    }
+    return NWConnection(host: NWEndpoint.Host(packet.publicIp), port: port, using: parameters)
   }
 
   /// Cancels the current connection and discards buffered partial input.
@@ -183,7 +187,9 @@ public final class Tcp: @unchecked Sendable {
   /// the shared buffer. Complete lines and the delegate reference are copied
   /// under the lock; delegate calls occur after the lock is released.
   private func receive(from current: NWConnection) {
-    current.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self, weak current] data, _, complete, error in
+    current.receive(
+      minimumIncompleteLength: 1, maximumLength: 65536
+    ) { [weak self, weak current] data, _, complete, error in
       guard let self, let current else { return }
       self.lock.lock()
       guard self.connection === current else { self.lock.unlock(); return }
@@ -227,7 +233,7 @@ public struct TcpStatus: Identifiable, Equatable {
   public static func == (lhs: TcpStatus, rhs: TcpStatus) -> Bool {
     lhs.id == rhs.id
   }
-  
+
   /// Creates a status value with a new identifier.
   ///
   /// - Parameters:
@@ -243,7 +249,7 @@ public struct TcpStatus: Identifiable, Equatable {
     self.error = error
     self.reason = reason
   }
-  
+
   /// Identifier used to distinguish and compare status values.
   public var id = UUID()
   /// The connection event.

@@ -25,7 +25,7 @@ import Foundation
 public final class Udp: NSObject {
   // ----------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Creates a UDP manager without opening a socket.
   ///
   /// - Parameter receivePort: The first local port to try for a local radio
@@ -35,7 +35,7 @@ public final class Udp: NSObject {
     _receivePort = receivePort
     super.init()
   }
-    
+
   /// Sets the recipient for decoded VITA packets.
   ///
   /// Set the delegate before calling ``bind(_:)``. Each binding captures its
@@ -46,10 +46,10 @@ public final class Udp: NSObject {
   public func setDelegate(_ delegate: StreamProcessor) {
     _delegate = delegate
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Public methods
-  
+
   /// Replaces the current binding and begins receiving packets.
   ///
   /// For a local radio, binding starts at the configured receive port and
@@ -71,7 +71,6 @@ public final class Udp: NSObject {
   /// - Returns: The selected receive and send ports. The current implementation
   ///   returns a tuple on success and throws on failure; it does not return nil.
   /// - Throws: `ApiError.udpBind` if none of the attempted ports can be bound.
-//  public func bind(_ isWan: Bool, _ publicIp: String, _ requiresHolePunch: Bool, _ holePunchPort: Int, _ publicUdpPort: Int?) -> (UInt16, UInt16)? {
   public func bind(_ packet: Packet) throws -> (UInt16, UInt16)? {
     // Each binding owns a bounded stream. On overflow the oldest queued
     // packet is dropped; disconnect discards queued packets for that binding.
@@ -88,60 +87,60 @@ public final class Udp: NSObject {
     }
 
     var success               = false
-    var portToUse             : UInt16 = 0
+    var portToUse: UInt16 = 0
     var tries                 = kMaxBindAttempts
-    
+
     // identify the port
     switch (packet.source == .smartlink, packet.requiresHolePunch) {
-      
+
     case (true, true):        // isWan w/hole punch
       portToUse = UInt16(packet.negotiatedHolePunchPort)
       sendPort = UInt16(packet.negotiatedHolePunchPort)
       tries = 1  // isWan w/hole punch
-      
+
     case (true, false):       // isWan
       portToUse = UInt16(packet.publicUdpPort!)
       sendPort = UInt16(packet.publicUdpPort!)
-      
+
     default:                  // local
       portToUse = _receivePort
     }
-    
+
     // Find a UDP port, scan from the default Port Number up looking for an available port
     for _ in 0..<tries {
       do {
         _socket = try DatagramSocket(port: portToUse, queue: _receiveQ)
         success = true
-        
+
       } catch {
         // try the next Port Number
         portToUse += 1
       }
       if success { break }
     }
-    
+
     // was a port bound?
     if success {
       // YES, save the actual port & ip in use
       _receivePort = portToUse
-            
+
       sendPort = portToUse
-            
+
       sendIp = packet.publicIp
       _isBound = true
-      
+
       // a UDP bind has been established
       beginReceiving()
-      
+
       return (_receivePort, sendPort)
-      
+
     } else {
       stopPacketDelivery()
       _socket?.close()
       throw ApiError.udpBind
     }
   }
-  
+
   /// Starts receiving datagrams for the current binding.
   ///
   /// ``bind(_:)`` invokes this method automatically. Calling it again while
@@ -155,7 +154,7 @@ public final class Udp: NSObject {
       }
     }
   }
-  
+
   /// Ends packet delivery and closes the current socket.
   ///
   /// The delivery stream is finished and its task is cancelled before the
@@ -166,13 +165,13 @@ public final class Udp: NSObject {
   public func unbind() {
     _isBound = false
     stopPacketDelivery()
-    
+
     // tell the receive socket to close
     _socket?.close()
-    
+
     _statusStream( UdpStatus(.didUnBind, receivePort: _receivePort, sendPort: sendPort, error: nil ))
   }
-  
+
   /// Sends a datagram to the current ``sendIp`` and ``sendPort``.
   ///
   /// The destination address must be a numeric IPv4 address. If no socket has
@@ -188,7 +187,7 @@ public final class Udp: NSObject {
       apiLog(.error, "Udp: send failed: \(error)")
     }
   }
-  
+
   /// Encodes and sends a command using ASCII.
   ///
   /// The command is sent as supplied; this method adds no terminator. If it
@@ -200,10 +199,10 @@ public final class Udp: NSObject {
       send(data)
     }
   }
-  
+
   // ----------------------------------------------------------------------------
   // MARK: - Properties
-  
+
   /// Numeric IPv4 destination address used by subsequent sends.
   ///
   /// A successful binding sets this to the discovery packet's public IP.
@@ -212,9 +211,9 @@ public final class Udp: NSObject {
   ///
   /// A successful binding sets this to the selected local binding port.
   public var sendPort: UInt16 = 4991 // default port number
-  
+
   private var _statusStream: (UdpStatus) -> Void = { _ in }
-  
+
   private var _delegate: StreamProcessor?
   private var _packetContinuation: AsyncStream<Vita>.Continuation?
   private var _packetTask: Task<Void, Never>?
@@ -238,7 +237,7 @@ public final class Udp: NSObject {
 // MARK: - Stream definition extension
 
 extension Udp {
-  
+
   /// Creates a stream for subsequent UDP status events.
   ///
   /// Accessing this property replaces the previous status callback, so only the
