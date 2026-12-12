@@ -189,7 +189,8 @@ public actor RxAudioOutput {
   /// - Parameters:
   ///   - payloadData: Bytes of one compressed or uncompressed audio payload.
   ///   - isCompressed: True for Opus; false for PCM. The default is true.
-  public func audioProcessor(_ payloadData: [UInt8], _ isCompressed: Bool = true) {
+  ///   - reducedBandwidth: True for mono Int16 DAX PCM instead of stereo Float32 PCM.
+  public func audioProcessor(_ payloadData: [UInt8], _ isCompressed: Bool = true, reducedBandwidth: Bool = false) {
 
     if isCompressed {
       // OPUS Compressed RemoteRxAudio
@@ -199,7 +200,7 @@ public actor RxAudioOutput {
     } else {
       // UN-Compressed RemoteRxAudio
       if _pcmProcessor == nil { _pcmProcessor = PcmProcessor(_ringBufferAsbd, _ringBuffer) }
-      Task { await _pcmProcessor.process(payloadData) }
+      Task { await _pcmProcessor.process(payloadData, reducedBandwidth: reducedBandwidth) }
     }
   }
 }

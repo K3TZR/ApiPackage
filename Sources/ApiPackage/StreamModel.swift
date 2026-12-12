@@ -74,9 +74,7 @@ public enum VitaType: String {
 /// installed. Panadapter, waterfall, and DAX IQ cases currently perform no
 /// processing; other unhandled class codes are ignored.
 ///
-/// The model retains its ``ApiModel``. Its published statistics array is
-/// initialized with categories but is not incremented by the current routing
-/// implementation.
+/// The model retains its ``ApiModel`` and counts incoming packets by VITA category.
 @MainActor
 final public class StreamModel: StreamProcessor, ObservableObject {
   // MARK: - initialization
@@ -93,9 +91,6 @@ final public class StreamModel: StreamProcessor, ObservableObject {
   // Statistics
 
   /// Published packet and error counters, initially zero for each VITA category.
-  ///
-  /// The current ``streamProcessor(_:)`` implementation does not update
-  /// these counters. The array is publicly mutable.
   @Published public var stats: [StreamStatus] = [
     StreamStatus(.daxAudio),            // = 0
     StreamStatus(.daxAudioReducedBw),   // = 1
@@ -115,6 +110,9 @@ final public class StreamModel: StreamProcessor, ObservableObject {
   /// callback. It receives no class-code or format argument. The callback is
   /// invoked synchronously from the main-actor stream processor.
   public var onDaxRxAudioPayload: (@Sendable(_ streamId: UInt32, _ payload: [UInt8]) -> Void)?
+
+  /// The DAX stream requested by this client and its local audio output.
+  public var daxRxPlayback: (streamId: UInt32, output: RxAudioOutput)?
 
   // single streams
 //  public var daxMicAudioStream: DaxMicAudioStream?
@@ -148,39 +146,42 @@ final public class StreamModel: StreamProcessor, ObservableObject {
   /// Normal and reduced-bandwidth DAX audio invoke the payload callback.
   /// Meter packets create the meter processor on first use and are passed to
   /// it. Opus payloads are passed asynchronously to the optional remote-audio
-  /// output. The currently unimplemented display and DAX IQ cases, discovery,
-  /// and other unhandled classes are ignored. This method does not update
-  /// ``stats``.
+  /// output. Display and DAX IQ packets are counted without routing their payloads.
   ///
   /// - Parameter vita: Decoded VITA packet containing a class code, stream ID,
   ///   and payload.
   public func streamProcessor(_ vita: Vita) async {
 
-    // pass Stream data to the appropriate Object
+    let category: VitaType? = switch vita.classCode {
+    case .daxAudio, .daxAudio48Float, .daxAudio96Float: .daxAudio
+    case .daxAudioReducedBw, .daxAudio48Int16, .daxAudio96Int16: .daxAudioReducedBw
+    case .daxIq24: .daxIq24
+    case .daxIq48: .daxIq48
+    case .daxIq96: .daxIq96
+    case .daxIq192: .daxIq192
+    case .meter: .meter
+    case .opus: .opus
+    case .panadapter: .panadapter
+    case .waterfall: .waterfall
+    default: nil
+    }
+
+    if let category, let index = stats.firstIndex(where: { $0.type == category }) {
+      stats[index].packets += 1
+    }
+
     switch vita.classCode {
-    case .panadapter:
-//      await MainActor.run { stats[8].packets += 1  }
-//      //      if let object = panadapterStreams[id: vita.streamId] { object.streamProcessor(vita) }
-      break
-
-    case .waterfall:
-//      await MainActor.run { stats[9].packets += 1  }
-//      //      if let object = await waterfallStreams[id: vita.streamId] { object.streamProcessor(vita) }
-      break
-
-    case .daxIq24, .daxIq48, .daxIq96, .daxIq192:
-//      //      if let object = daxIqStreams[id: vita.streamId] { object.streamProcessor(vita) }
-      break
     case .daxAudio, .daxAudioReducedBw:
       // if daxRxAudioStreams[id: vita.streamId] == nil {
       //   daxRxAudioStreams.append(DaxRxAudioStream(vita.streamId))
       // }
       // await daxRxAudioStreams[id: vita.streamId]?.streamProcessor(vita)
       onDaxRxAudioPayload?(vita.streamId, vita.payloadData)
+      if let playback = daxRxPlayback, playback.streamId == vita.streamId {
+        await playback.output.audioProcessor(vita.payloadData, false, reducedBandwidth: vita.classCode == .daxAudioReducedBw)
+      }
 
     case .meter:
-      // update the statistics
-//      await MainActor.run { stats[6].packets += 1  }
       if meterStream == nil { meterStream = MeterStream(vita.streamId, apiModel: api) }
       meterStream?.streamProcessor(vita)
 
