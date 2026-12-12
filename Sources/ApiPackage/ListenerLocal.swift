@@ -87,7 +87,6 @@ actor ListenerLocalActor {
 @MainActor
 public final class ListenerLocal: NSObject, ObservableObject {
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a listener associated with an API model.
@@ -121,7 +120,6 @@ public final class ListenerLocal: NSObject, ObservableObject {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public API
 
   /// Binds a reusable IPv4 UDP socket and starts receiving discovery datagrams.
@@ -147,7 +145,6 @@ public final class ListenerLocal: NSObject, ObservableObject {
     await socketActor.stop()
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private
 
   nonisolated private let _api: ApiModel

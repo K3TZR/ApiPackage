@@ -15,7 +15,6 @@ import Foundation
 @MainActor
 @Observable
 public final class Xvtr {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a Xvtr with the supplied identifier and default state.
@@ -23,7 +22,6 @@ public final class Xvtr {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from the FlexApi source -----
@@ -52,7 +50,6 @@ public final class Xvtr {
     "xvtr set \(id.hex) \(property.rawValue)=\(value)"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Creates, updates, or removes the corresponding model collection entry.
@@ -118,7 +115,6 @@ public final class Xvtr {
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse Xvtr key/value pairs
@@ -146,7 +142,6 @@ public final class Xvtr {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -173,7 +168,6 @@ public final class Xvtr {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   public let id: UInt32

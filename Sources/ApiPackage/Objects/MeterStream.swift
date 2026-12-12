@@ -22,7 +22,6 @@ final public class MeterStream {
     api = apiModel
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Properties
 
   /// Stream identifier supplied at initialization.
@@ -33,7 +32,6 @@ final public class MeterStream {
   let kDbDbmDbfsSwrDenom: Float = 128.0  // denominator for Db, Dbm, Dbfs, Swr
   let kDegDenom: Float = 64.0   // denominator for Degc, Degf
 
-  // ------------------------------------------------------------------------------
   // MARK: - Public methods
 
   /// Reads meter ID/value records from a VITA payload and schedules updates.

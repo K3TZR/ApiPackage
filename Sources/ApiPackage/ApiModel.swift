@@ -85,7 +85,6 @@ public struct PickerSelection: Equatable, Codable, Sendable {
 @MainActor
 @Observable
 public class ApiModel: TcpProcessor {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates the stream model, installs TCP and UDP delegates, and starts the
@@ -97,7 +96,6 @@ public class ApiModel: TcpProcessor {
     timeoutStart()
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
 
 //  public let apiLog = ApiLog.shared
@@ -207,7 +205,6 @@ public class ApiModel: TcpProcessor {
   @ObservationIgnored
   public var pingIntervalIndex = 0
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public types
 
   /// Status-message object tokens recognized by the radio status dispatcher.
@@ -240,7 +237,6 @@ public class ApiModel: TcpProcessor {
     case xvtr
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   var awaitClientIpValidation: CheckedContinuation<String, Never>?

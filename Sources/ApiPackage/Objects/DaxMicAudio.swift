@@ -19,7 +19,6 @@ import Foundation
 @MainActor
 @Observable
 public final class DaxMicAudio: Identifiable {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a DaxMicAudio with the supplied identifier and default state.
@@ -27,7 +26,6 @@ public final class DaxMicAudio: Identifiable {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Applies stream status to the API model.
@@ -50,7 +48,6 @@ public final class DaxMicAudio: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse key/value pairs
@@ -79,7 +76,6 @@ public final class DaxMicAudio: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -95,7 +91,6 @@ public final class DaxMicAudio: Identifiable {
     }
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Public Properties
 
   public let id: UInt32
@@ -134,7 +129,6 @@ public final class DaxMicAudio: Identifiable {
     case type
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false
@@ -143,7 +137,6 @@ public final class DaxMicAudio: Identifiable {
   private var _rxSequenceNumber = -1
   private var _streamActive = false
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /// Builds a `stream create type=dax_mic` protocol command; it does not send it.

@@ -14,7 +14,6 @@ import Foundation
 @MainActor
 @Observable
 public final class Waterfall: Identifiable {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a Waterfall with the supplied identifier and default state.
@@ -22,7 +21,6 @@ public final class Waterfall: Identifiable {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from the FlexApi source -----
@@ -51,7 +49,6 @@ public final class Waterfall: Identifiable {
     "display panafall set \(id.hex) \(property.rawValue)=\(value)"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Creates, updates, or removes the matching object in the API model.
@@ -113,7 +110,6 @@ public final class Waterfall: Identifiable {
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse Waterfall properties
@@ -143,7 +139,6 @@ public final class Waterfall: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -166,7 +161,6 @@ public final class Waterfall: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   public let id: UInt32

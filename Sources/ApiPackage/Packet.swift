@@ -8,7 +8,6 @@
 
 import Foundation
 
-// ----------------------------------------------------------------------------
 // MARK: - Packet Struct
 
 /// Parsed discovery information and connection metadata for a radio.
@@ -31,7 +30,6 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
       lhs.nickname + lhs.model < rhs.nickname + rhs.model
     }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Parses discovery properties from the given source.
@@ -59,7 +57,6 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   // Each protocol key maps directly to a stored property.
@@ -117,7 +114,6 @@ public struct Packet: Identifiable, Comparable, Equatable, Sendable {
     value.replacingOccurrences(of: "\u{7F}", with: "").valuesArray(delimiter: ",")
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   /// Identifier formed by joining serial and public IP with a vertical bar.

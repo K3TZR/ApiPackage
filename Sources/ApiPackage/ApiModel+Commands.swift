@@ -9,7 +9,6 @@ import Foundation
 
 extension ApiModel {
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Request methods
 
   public func setMtuLimit(_ size: Int, replyhandler: ReplyHandler? = nil) {
@@ -28,7 +27,6 @@ extension ApiModel {
     sendTcp("cw key immediate" + " \(state.as1or0)", replyHandler: replyHandler)
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Amplifier methods
 
   public func amplifierRequest(
@@ -45,7 +43,6 @@ extension ApiModel {
     // FIXME: add send code
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Atu methods
 
   public func atuSet(_ property: Atu.Property, _ value: String) {
@@ -58,7 +55,6 @@ extension ApiModel {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - BandSetting methods
 
   public func bandSettingRequest(_ channel: String, replyhandler: ReplyHandler? = nil) {
@@ -89,7 +85,6 @@ extension ApiModel {
     //    }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - CWX methods
 
   public func cwxSet(_ property: Cwx.Property, _ value: String) {
@@ -97,7 +92,6 @@ extension ApiModel {
     sendTcp("cwx \(property.rawValue) \(value)")
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Equalizer methods
 
   public func equalizerInfo(_ eqType: String, replyHandler: ReplyHandler? = nil) {
@@ -134,7 +128,6 @@ extension ApiModel {
     sendTcp("eq \(id) \(Equalizer.AlternateProperty.hz8000.rawValue)=0")
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Memory methods
 
   public func memorySet(_ id: UInt32, _ property: Memory.Property, _ value: String) {
@@ -147,7 +140,6 @@ extension ApiModel {
     //    sendTcp("memory set \(id) \(property.rawValue)=\(value)")
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Panadapter methods
 
   public func panadapterRemove(_ id: UInt32, replyHandler: ReplyHandler? = nil) {
@@ -214,7 +206,6 @@ extension ApiModel {
   //    }
   //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Profile methods
 
   public func displayProfileRequest(replyHandler: ReplyHandler? = nil) {
@@ -239,7 +230,6 @@ extension ApiModel {
     sendTcp("profile \(id) \(cmd) \"\(profileName)\"")
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Radio methods
 
   public func set(_ property: Radio.Property, _ value: String = "") {
@@ -258,7 +248,6 @@ extension ApiModel {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Send methods
 
   private func send(_ property: Radio.Property, _ value: String) {
@@ -333,7 +322,6 @@ extension ApiModel {
     sendTcp("version", replyHandler: replyHandler )
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - RemoteRxAudio methods
 
   public func remoteRxAudioRequest(compressed: Bool = true, replyHandler: ReplyHandler? = nil) {

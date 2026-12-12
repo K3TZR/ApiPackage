@@ -15,12 +15,10 @@ import Foundation
 @MainActor
 @Observable
 public final class Interlock {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   public init() {}
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from FlexApi -----
@@ -45,7 +43,6 @@ public final class Interlock {
     "interlock \(property.rawValue)=\(value)"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse status message
@@ -73,7 +70,6 @@ public final class Interlock {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -107,7 +103,6 @@ public final class Interlock {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   public var accTxEnabled = false

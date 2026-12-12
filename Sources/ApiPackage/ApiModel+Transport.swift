@@ -124,7 +124,6 @@ extension ApiModel {
     }}
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   func bind(_ station: String, _ clientId: String) {

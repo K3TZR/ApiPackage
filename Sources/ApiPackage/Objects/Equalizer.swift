@@ -16,7 +16,6 @@ import Foundation
 @MainActor
 @Observable
 public final class Equalizer: Identifiable {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a Equalizer with the supplied identifier and default state.
@@ -24,7 +23,6 @@ public final class Equalizer: Identifiable {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Creates, updates, or removes the corresponding model collection entry.
@@ -70,7 +68,6 @@ public final class Equalizer: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse key/value pairs
@@ -97,7 +94,6 @@ public final class Equalizer: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -119,7 +115,6 @@ public final class Equalizer: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Properties
 
   public let id: String
@@ -160,7 +155,6 @@ public final class Equalizer: Identifiable {
     case hz8000 = "8000Hz"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false

@@ -116,7 +116,6 @@ public enum ListenerError: String, Error {
 /// timer, but does not resolve a pending radio-connect continuation.
 @MainActor
 public final class ListenerSmartlink: NSObject, ObservableObject {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a listener without starting authentication or a connection.
@@ -138,7 +137,6 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
 
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public methods
 
   //  public func start(_ tokens: Tokens) async -> Tokens? {
@@ -231,7 +229,6 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     sendTlsCommand("application disconnect_users serial=\(serial) handle=\(handle.hex)")
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   /// Initiates an IPv4 TLS connection to the SmartLink service.
@@ -374,7 +371,6 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
     apiLog(.debug, "Smartlink Listener: STARTED pinging")
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   private enum ConnectionState { case disconnected, connecting, tlsSecuring, ready, stopping }
@@ -429,7 +425,6 @@ public final class ListenerSmartlink: NSObject, ObservableObject {
   private let kDefaultPicture     = "person.fill"
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - ListenerSmartlink extension - Smartlink authentication
 
 extension ListenerSmartlink {
@@ -538,7 +533,6 @@ extension ListenerSmartlink {
     return false
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   /// Performs a URL request and decodes its JSON response.
@@ -642,7 +636,6 @@ extension ListenerSmartlink {
 
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - ListenerSmartlink extension - Smartlink data Parsing
 
 extension ListenerSmartlink {
@@ -677,7 +670,6 @@ extension ListenerSmartlink {
     }
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Private methods
 
   /// Parse a received "application" message

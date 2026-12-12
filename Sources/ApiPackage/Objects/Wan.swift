@@ -15,12 +15,10 @@ import Foundation
 @MainActor
 @Observable
 public final class Wan {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   public init() {}
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse status message
@@ -52,7 +50,6 @@ public final class Wan {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -72,7 +69,6 @@ public final class Wan {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   /// Whether the radio reports successful WAN authentication.

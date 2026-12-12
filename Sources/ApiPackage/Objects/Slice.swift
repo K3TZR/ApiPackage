@@ -14,7 +14,6 @@ import Foundation
 @MainActor
 @Observable
 public final class Slice: Identifiable {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a Slice with the supplied identifier and default state.
@@ -24,7 +23,6 @@ public final class Slice: Identifiable {
     setupDefaultFilters(mode)
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from FlexApi -----
@@ -104,7 +102,6 @@ public final class Slice: Identifiable {
     "tnf set \(id) \(property.rawValue)=\(value)"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Creates, updates, or removes the matching object in the API model.
@@ -166,7 +163,6 @@ public final class Slice: Identifiable {
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse key/value pairs
@@ -197,7 +193,6 @@ public final class Slice: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -359,7 +354,6 @@ public final class Slice: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   static let kMinOffset = -99_999 // frequency offset range

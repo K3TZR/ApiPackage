@@ -31,7 +31,6 @@ import RingBufferPackage
 /// function.
 final public class RingBuffer: @unchecked Sendable {
 // public actor RingBuffer{
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a buffer intended to hold audio in the supplied format.
@@ -46,7 +45,6 @@ final public class RingBuffer: @unchecked Sendable {
     _TPCircularBufferInit( &buffer, UInt32(RingBuffer.bufferSize), MemoryLayout<TPCircularBuffer>.stride )
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Static properties
 
   /// Number of Opus-sized blocks used to calculate the requested capacity.
@@ -57,7 +55,6 @@ final public class RingBuffer: @unchecked Sendable {
   private static let bufferSize = (RxAudioOutput.frameCountOpus * MemoryLayout<Float>.size
     * RxAudioOutput.channelCount * bufferCapacity) + bufferOverage
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   /// Format supplied to the underlying audio-buffer-list operations.
@@ -65,7 +62,6 @@ final public class RingBuffer: @unchecked Sendable {
   /// Underlying C circular-buffer state.
   private var buffer = TPCircularBuffer()
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public methods
 
   /// Copies and consumes up to the requested number of frames.

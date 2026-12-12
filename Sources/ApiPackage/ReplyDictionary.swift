@@ -7,7 +7,6 @@
 
 import Foundation
 
-// ----------------------------------------------------------------------------
 // MARK: - ReplyDictionary actor
 
 /// Actor-isolated storage for TCP command reply entries, keyed by sequence number.
@@ -52,7 +51,6 @@ final public actor ReplyDictionary {
   }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Sequencer actor
 
 /// Actor-isolated generator of incrementing integer sequence numbers.
@@ -78,7 +76,6 @@ final public actor Sequencer {
   }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Public structs and enums
 
 /// A sendable reply callback isolated to the main actor.

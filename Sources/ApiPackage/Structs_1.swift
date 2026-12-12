@@ -14,7 +14,6 @@ public typealias Hz = Int // swiftlint:disable:this type_name
 /// A frequency expressed as a floating-point number of megahertz.
 public typealias MHz = Double
 
-// ----------------------------------------------------------------------------
 // MARK: - Constants
 
 /// Radio software version used as the package's supported-version reference.
@@ -33,7 +32,6 @@ public let kRemoved = "removed"
 /// Shared app-group suite identifier used by Flex applications.
 public let FlexSuite = "group.net.k3tzr.flexapps" // swiftlint:disable:this identifier_name
 
-// ----------------------------------------------------------------------------
 // MARK: - Structs & Enums
 
 /// Flags selecting groups of radio controls.

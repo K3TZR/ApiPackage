@@ -1,6 +1,6 @@
 //
 //  Atu.swift
-//  FlexApiFeature/Objects
+//  ApiPackage/Objects
 //
 //  Created by Douglas Adams on 8/15/17.
 //  Copyright © 2017 Douglas Adams. All rights reserved.
@@ -15,12 +15,10 @@ import Foundation
 @MainActor
 @Observable
 public final class Atu {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   public init() {}
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse status message
@@ -47,7 +45,6 @@ public final class Atu {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -64,7 +61,6 @@ public final class Atu {
      }
    }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Properties
 
   /// Whether the tuner is enabled.
@@ -97,12 +93,10 @@ public final class Atu {
     case usingMemory        = "using_mem"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from the FlexApi source -----

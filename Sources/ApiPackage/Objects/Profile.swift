@@ -15,14 +15,12 @@ import Foundation
 @MainActor
 @Observable
 public final class Profile {
-  // ------------------------------------------------------------------------------
   // MARK: - Initialization
 
   public init(_ id: String) {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from the FlexApi source -----
@@ -48,7 +46,6 @@ public final class Profile {
 
   // TODO:
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Creates, updates, or removes a profile entry from the API model.
@@ -114,7 +111,6 @@ public final class Profile {
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parses the profile's current selection or caret-separated list.
@@ -165,7 +161,6 @@ public final class Profile {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   /// Profile type identifier.

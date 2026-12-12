@@ -15,17 +15,14 @@ import Foundation
 @MainActor
 @Observable
 public final class Gps {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   public init() {}
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   // TODO:
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse a Gps status message
@@ -53,7 +50,6 @@ public final class Gps {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -77,7 +73,6 @@ public final class Gps {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   /// Reported altitude text.

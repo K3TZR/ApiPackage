@@ -2,7 +2,6 @@ import Foundation
 import os
 
 extension ApiModel {
-  // ----------------------------------------------------------------------------
   // MARK: - Private Pre-Process methods
 
   public func preProcessClient(_ properties: KeyValuesArray, _ inUse: Bool = true, _ connectionHandle: UInt32?) {
@@ -128,7 +127,6 @@ extension ApiModel {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private continuation methods
 
   func awaitFirstStatusMessage(timeout: Int) async throws {
@@ -213,7 +211,6 @@ extension ApiModel {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Stream methods
 
   private func removeStream(having id: UInt32) {

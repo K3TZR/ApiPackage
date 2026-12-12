@@ -21,14 +21,12 @@ import Foundation
 @MainActor
 @Observable
 public final class Cwx {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   public init() {
     macros = [String](repeating: "", count: kMaxNumberOfMacros)
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Applies CW status updates on the main actor.
@@ -91,7 +89,6 @@ public final class Cwx {
     }
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Internal methods
 
   /// Process a Cwx command reply
@@ -144,7 +141,6 @@ public final class Cwx {
     }
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Public Command methods
 
   /// Get the specified Cwx Macro
@@ -255,7 +251,6 @@ public final class Cwx {
   //        }
   //    }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Properties
 
   public internal(set) var breakInDelay = 0
@@ -281,12 +276,10 @@ public final class Cwx {
   var macros: [String]
   let kMaxNumberOfMacros = 12
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /*

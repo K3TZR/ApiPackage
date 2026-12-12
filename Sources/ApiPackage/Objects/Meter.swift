@@ -14,19 +14,16 @@ import Foundation
 /// ``MeterStream`` converts incoming meter samples and updates known meters.
 @MainActor
 public final class Meter: Identifiable, ObservableObject {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   public init(_ id: UInt32) {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   public var _initialized = false
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Creates, updates, or removes a meter in the API model.
@@ -85,7 +82,6 @@ public final class Meter: Identifiable, ObservableObject {
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Parse methods
 
   /// Applies meter metadata from keys in `number.property` form.
@@ -123,7 +119,6 @@ public final class Meter: Identifiable, ObservableObject {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -144,14 +139,12 @@ public final class Meter: Identifiable, ObservableObject {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public set property methods
 
   public func setValue(_ value: Float) {
     self.value = value
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   @Published public var value: Float = 0

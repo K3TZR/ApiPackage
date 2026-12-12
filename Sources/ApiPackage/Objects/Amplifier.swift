@@ -1,6 +1,6 @@
 //
 //  Amplifier.swift
-//  FlexApiFeature/Objects
+//  ApiPackage/Objects
 //
 //  Created by Douglas Adams on 8/7/17.
 //  Copyright © 2017 Douglas Adams. All rights reserved.
@@ -21,7 +21,6 @@ import Foundation
 @MainActor
 @Observable
 public final class Amplifier: Identifiable {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates an amplifier with an ID and default property values.
@@ -31,7 +30,6 @@ public final class Amplifier: Identifiable {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Applies an amplifier status to the model's amplifier collection.
@@ -80,7 +78,6 @@ public final class Amplifier: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Applies recognized amplifier property updates.
@@ -129,7 +126,6 @@ public final class Amplifier: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Helper methods
 
   /// Parses comma-separated `key:value` antenna mappings.
@@ -154,7 +150,6 @@ public final class Amplifier: Identifiable {
     return antDict
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Properties
 
   /// Numeric amplifier identifier.
@@ -195,13 +190,11 @@ public final class Amplifier: Identifiable {
     case state
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Properties
 
   /// Tracks whether the first parse call has logged this amplifier's addition.
   private var _initialized = false
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   // TODO:

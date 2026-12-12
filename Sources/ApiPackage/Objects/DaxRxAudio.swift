@@ -19,7 +19,6 @@ import Foundation
 @MainActor
 @Observable
 public final class DaxRxAudio {
-  // ------------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a DaxRxAudio with the supplied identifier and default state.
@@ -27,12 +26,10 @@ public final class DaxRxAudio {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   // TODO:
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Applies stream status to the API model.
@@ -72,7 +69,6 @@ public final class DaxRxAudio {
 //    }
 //  }
 //  
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse key/value pairs
@@ -111,7 +107,6 @@ public final class DaxRxAudio {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -128,7 +123,6 @@ public final class DaxRxAudio {
     }
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Properties
 
   //  public var audioOutput: RxAudioOutput?
@@ -160,7 +154,6 @@ public final class DaxRxAudio {
   private static let elementSizeReduced = MemoryLayout<Int16>.size
   private static let channelCount = 2
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /// Builds a `stream create type=dax_rx channel=` protocol command; it does not send it.

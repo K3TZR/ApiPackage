@@ -15,12 +15,10 @@ import Foundation
 @MainActor
 @Observable
 public final class Transmit {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   public init() {}
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from the FlexApi source -----
@@ -85,7 +83,6 @@ public final class Transmit {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse a Transmit status message
@@ -110,7 +107,6 @@ public final class Transmit {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -176,7 +172,6 @@ public final class Transmit {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   public var carrierLevel = 0

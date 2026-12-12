@@ -16,7 +16,6 @@ import Foundation
 @MainActor
 @Observable
 public final class Memory: Identifiable {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a Memory with the supplied identifier and default state.
@@ -24,7 +23,6 @@ public final class Memory: Identifiable {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Creates, updates, or removes the corresponding model collection entry.
@@ -91,7 +89,6 @@ public final class Memory: Identifiable {
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Parse method
 
   /// Parse key/value pairs
@@ -119,7 +116,6 @@ public final class Memory: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -156,7 +152,6 @@ public final class Memory: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Properties
 
   public let id: UInt32
@@ -209,12 +204,10 @@ public final class Memory: Identifiable {
     case toneValue                  = "tone_value"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from the FlexApi source -----

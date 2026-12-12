@@ -20,7 +20,6 @@ import Foundation
 @MainActor
 @Observable
 public final class DaxIq {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a DaxIq with the supplied identifier and default state.
@@ -28,7 +27,6 @@ public final class DaxIq {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public static status method
 
   /// Applies stream status to the API model.
@@ -67,7 +65,6 @@ public final class DaxIq {
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse key/value pairs
@@ -95,7 +92,6 @@ public final class DaxIq {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -115,7 +111,6 @@ public final class DaxIq {
     }
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Public Properties
 
   public let id: UInt32
@@ -140,7 +135,6 @@ public final class DaxIq {
     case type
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false
@@ -150,7 +144,6 @@ public final class DaxIq {
   private var _txSampleCount      = 0
   private var _rxSequenceNumber   = -1
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /// Builds a `stream create type=dax_iq channel=` protocol command; it does not send it.

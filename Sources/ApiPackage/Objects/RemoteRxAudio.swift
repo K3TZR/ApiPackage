@@ -19,7 +19,6 @@ import Foundation
 @MainActor
 @Observable
 public final class RemoteRxAudio: Identifiable {
-  // ------------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a RemoteRxAudio with the supplied identifier and default state.
@@ -27,7 +26,6 @@ public final class RemoteRxAudio: Identifiable {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Applies stream status to the API model.
@@ -50,7 +48,6 @@ public final class RemoteRxAudio: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   ///  Parse RemoteRxAudio key/value pairs
@@ -82,7 +79,6 @@ public final class RemoteRxAudio: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -98,7 +94,6 @@ public final class RemoteRxAudio: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Properties
 
   public let id: UInt32
@@ -119,7 +114,6 @@ public final class RemoteRxAudio: Identifiable {
     case ip
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false
@@ -127,7 +121,6 @@ public final class RemoteRxAudio: Identifiable {
   private var _rxPacketCount = 0
   private var _rxSequenceNumber = -1
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /// Builds a `stream create type=` protocol command; it does not send it.

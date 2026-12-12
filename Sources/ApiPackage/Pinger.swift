@@ -24,7 +24,6 @@ import SwiftUI
 /// complete after cancellation; that task retains the pinger while it runs.
 @MainActor
 public final class Pinger {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates and immediately starts a repeating ping timer.
@@ -60,7 +59,6 @@ public final class Pinger {
     pingTimer.cancel()
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   /// Model used to schedule each TCP ping.

@@ -52,7 +52,6 @@ import Foundation
 /// respect the ring buffer's concurrency requirements. Selecting both input
 /// formats can create two independent producers for the same buffer.
 public actor RxAudioOutput {
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
 
   /// Whether this instance considers the audio engine active.
@@ -63,7 +62,6 @@ public actor RxAudioOutput {
   public var active = false
 //  public var streamId: UInt32?
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static properties
 
   /// Sample rate used by the receive-audio formats, in hertz.
@@ -75,7 +73,6 @@ public actor RxAudioOutput {
   /// Number of channels in the receive-audio formats.
   public static let channelCount = 2
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   /// Engine that connects the source node to the main mixer.
@@ -101,7 +98,6 @@ public actor RxAudioOutput {
   /// Source node installed in the engine while playback is active.
   private var _srcNode: AVAudioSourceNode!
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
 //  public init(_ streamId: UInt32) {
@@ -113,7 +109,6 @@ public actor RxAudioOutput {
 //    _pcmProcessor = PcmProcessor(_ringBufferAsbd, _ringBuffer)
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public methods
 
   /// Clears buffered audio, attaches a source node, and starts the engine.
@@ -180,7 +175,6 @@ public actor RxAudioOutput {
     active = false
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Audio Processor protocol method
 
   /// Schedules processing of a received remote-audio payload.

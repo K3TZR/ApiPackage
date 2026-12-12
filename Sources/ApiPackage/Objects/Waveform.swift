@@ -14,12 +14,10 @@ import Foundation
 @MainActor
 @Observable
 public final class Waveform {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   public init() {}
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from the FlexApi source -----
@@ -31,7 +29,6 @@ public final class Waveform {
     "waveform uninstall \(name)"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse a Waveform status message
@@ -63,7 +60,6 @@ public final class Waveform {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   /// Installed waveform list exactly as received in status text.

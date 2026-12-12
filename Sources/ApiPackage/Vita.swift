@@ -19,7 +19,6 @@ import Foundation
 /// than deriving them from the payload, so callers constructing a packet must
 /// keep ``packetSize``, ``payloadSize``, and ``payloadData`` consistent.
 public struct Vita: Sendable {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a packet with the default field values.
@@ -343,7 +342,6 @@ public struct Vita: Sendable {
     return Vita.encodeAsData(vita, sequenceNumber: sequenceNumber)
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   /// Stream identifier used for discovery packets.

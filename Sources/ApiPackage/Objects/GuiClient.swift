@@ -22,7 +22,6 @@ public struct GuiClient: Equatable, Hashable, Identifiable, Sendable {
 //    hasher.combine(handle)
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a client record with optional network and identity details.
@@ -55,7 +54,6 @@ public struct GuiClient: Equatable, Hashable, Identifiable, Sendable {
     self.available = available
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
 
   /// Radio client handle.

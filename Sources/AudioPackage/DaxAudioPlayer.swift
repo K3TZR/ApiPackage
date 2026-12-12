@@ -41,7 +41,6 @@ public actor DaxAudioPlayer {
     lhs === rhs
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
 
   public var active = false
@@ -52,7 +51,6 @@ public actor DaxAudioPlayer {
   @MainActor public var levels = SignalLevel(rms: -50, peak: -50) // accessed by a View
   public var status = "Off"
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   private var _engine = AVAudioEngine()
@@ -73,7 +71,6 @@ public actor DaxAudioPlayer {
                                                             mReserved: 0)
   private var _srcNode: AVAudioSourceNode!
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   public init(_ streamId: UInt32, sampleRate: Int = 24_000, levelsEnabled: Bool = true) {
@@ -85,7 +82,6 @@ public actor DaxAudioPlayer {
     _pcmProcessor = PcmProcessor(_ringBufferAsbd, _ringBuffer)
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public methods
 
   public func start() {
@@ -145,7 +141,6 @@ public actor DaxAudioPlayer {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   private func levelCalc(_ buffer: AVAudioPCMBuffer) -> SignalLevel {
@@ -207,7 +202,6 @@ public actor DaxAudioPlayer {
 //    // FIXME: how to update sample rate ???
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Stream Handler protocol method
 
   public func audioProcessor(_ payloadData: [UInt8], reducedBandwidth: Bool) {

@@ -10,7 +10,6 @@
 // The declarations below are commented out and do not provide an active API.
 // Current radio command methods live in ApiModel+Commands.swift.
 // extension Radio {
-//  // ----------------------------------------------------------------------------
 //  // MARK: - Amplifier methods
 //  
 // public func requestAmplifier(ip: String, port: Int, model: String, serialNumber: String, antennaPairs: String,
@@ -18,7 +17,6 @@
 //    // TODO: add code
 //  }
 //  
-//  // ----------------------------------------------------------------------------
 //  // MARK: - BandSetting methods
 //  
 //  public func requestBandSetting(_ channel: String, replyhandler: ReplyHandler? = nil) {
@@ -35,7 +33,6 @@
 //    //    NC.post(.bandSettingWillBeRemoved, object: self as Any?)
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - NetCwStream methods
 
   //    public func requestNetCwStream() -> Void {
@@ -71,7 +68,6 @@
   //        }
   //    }
 
-  // ----------------------------------------------------------------------------
   // MARK: - DaxIqStream methods
 
   //    public func requestDaxIqStream(_ channel: String, replyhandler: ReplyHandler? = nil) {
@@ -88,7 +84,6 @@
   //        return selectedStreams[0]
   //    }
 
-  // ----------------------------------------------------------------------------
   // MARK: - DaxRxAudioStream methods
 
   //    public func findDaxRxAudioStream(with channel: Int) -> DaxRxAudioStream? {
@@ -100,7 +95,6 @@
   //        return streams[0]
   //    }
 
-  // ----------------------------------------------------------------------------
   // MARK: - DaxTxAudioStream methods
 
 //  public func requestDaxTxAudioStream(callback: ReplyProcessor? = nil) {
@@ -108,7 +102,6 @@
 //    _apiModel.sendCommand("stream create type=dax_tx", replyProcessor: replyProcessor)
 //  }
 //  
-//  // ----------------------------------------------------------------------------
 //  // MARK: - Equalizer methods
 //  
 //  public func requestEqualizerInfo(_ eqType: String, replyProcessor:  ReplyProcessor? = nil) {
@@ -116,7 +109,6 @@
 //    ObjectModel.shared.sendTcp("eq " + eqType + " info", replyProcessor: replyProcessor)
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - GuiClient methods
 
 //  public func findHandle(for clientId: String?) -> Handle? {
@@ -142,7 +134,6 @@
 //    boundClientId = clientId
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Interlock methods
 
 //  /// Change the MOX property when an Interlock state change occurs
@@ -163,7 +154,6 @@
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Meter methods
 
   //    public func findMeters(on sliceId: SliceId) -> [Meter] {
@@ -195,7 +185,6 @@
   //        _api.send("meter list", replyProcessor: replyProcessor)
   //    }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Memory methods
 
   //    public func requestMemory(callback: ReplyProcessor? = nil) {
@@ -203,7 +192,6 @@
   //        _api.send("memory create", replyProcessor: replyProcessor)
   //    }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Panadapter methods
 
 //  public func requestRfGainList(_ streamId: UInt32, replyhandler: ReplyHandler? = nil) {
@@ -335,7 +323,6 @@
 //    apiModel.sendTcp("radio static_net_params" + " ip=\(staticIp) gateway=\(staticGateway) netmask=\(staticMask)")
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Slice methods
 
 //      public func requestSlice(callback: ReplyProcessor? = nil) {
@@ -463,7 +450,6 @@
   //        return nil
   //    }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Tnf methods
 
   // Remove a Tnf
@@ -492,7 +478,6 @@
 //    return filteredTnfs[0]
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - WanServer methods
 
   //    public func smartlinkConfigure(tcpPort: Int, udpPort: Int, replyhandler: ReplyHandler? = nil) {
@@ -500,7 +485,6 @@
   // replyProcessor)
   //    }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Xvtr methods
 
   //    public func requestXvtr(callback: ReplyProcessor? = nil) {

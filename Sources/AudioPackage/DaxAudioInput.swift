@@ -18,7 +18,6 @@ import RingBufferPackage
     lhs === rhs
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
 
 //  public var active = false
@@ -30,12 +29,10 @@ import RingBufferPackage
 //  @MainActor public var levels = SignalLevel(rms: -50,peak: -50)  // accessed by a View
 //  public var status = "Off"
 //  
-//  // ----------------------------------------------------------------------------
 //  // MARK: - Private properties
 //  
 //  private let _engine = AVAudioEngine()
 //  
-//  // ----------------------------------------------------------------------------
 //  // MARK: - Initialization
 //  
 //  public init(deviceId: AudioDeviceID, gain: Double, sampleRate: Int = 24_000) {
@@ -44,7 +41,6 @@ import RingBufferPackage
 //    self.sampleRate = Double(sampleRate)
 //  }
 //  
-//  // ----------------------------------------------------------------------------
 //  // MARK: - Public methods
 //  
 //  public func start() {
@@ -134,7 +130,6 @@ import RingBufferPackage
 //  }
 //  
 //
-//  // ----------------------------------------------------------------------------
 //  // MARK: - Stream reply handler
 //  
 ////  public func streamReplyHandler(_ command: String, _ seqNumber: Int, _ responseValue: String, _ reply: String) {
@@ -151,7 +146,6 @@ import RingBufferPackage
 }
 //
 ////
-////  // ----------------------------------------------------------------------------
 ////  // MARK: - Stream Handler protocol method
 ////  
 ////  public func daxAudioHandler(payload: [UInt8], reducedBW: Bool = false) {

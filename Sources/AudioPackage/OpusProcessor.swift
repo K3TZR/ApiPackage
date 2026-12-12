@@ -22,7 +22,6 @@ import Foundation
 /// converters and buffers. The ring buffer is shared separately; callers must
 /// ensure its producer, consumer, and lifecycle requirements are respected.
 final public actor OpusProcessor {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates the buffers and converters used to decode into a ring buffer.
@@ -70,7 +69,6 @@ final public actor OpusProcessor {
                                              to: AVAudioFormat(streamDescription: &self.ringBufferAsbd)!)!
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   // Opus stream description used to construct compressed input buffers.
@@ -114,7 +112,6 @@ final public actor OpusProcessor {
   /// Output format used when creating the destination buffer and converter.
   private var ringBufferAsbd: AudioStreamBasicDescription
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public methods
 
   /// Converts one compressed payload and attempts to enqueue its PCM output.

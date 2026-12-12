@@ -25,7 +25,6 @@ public final class Radio: Identifiable, Equatable {
     return lhs.id == rhs.id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization & Dependencies
 
   /// Creates a radio from discovery information and records the current time.
@@ -40,7 +39,6 @@ public final class Radio: Identifiable, Equatable {
     id = packet.id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Applies status to, or removes, the API model's selected radio.
@@ -63,7 +61,6 @@ public final class Radio: Identifiable, Equatable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from FlexApi -----
@@ -146,7 +143,6 @@ public final class Radio: Identifiable, Equatable {
     "stream remove \(id.hex)"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse a Radio status message
@@ -271,7 +267,6 @@ public final class Radio: Identifiable, Equatable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -384,7 +379,6 @@ public final class Radio: Identifiable, Equatable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   public let id: RadioId

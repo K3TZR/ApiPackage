@@ -16,7 +16,6 @@ import Foundation
 @MainActor
 @Observable
 public final class UsbCable {
-  // ------------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a UsbCable with the supplied identifier and default state.
@@ -24,7 +23,6 @@ public final class UsbCable {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from FlexApi -----
@@ -79,7 +77,6 @@ public final class UsbCable {
 
   // TODO:
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Creates, updates, or removes the corresponding model collection entry.
@@ -152,7 +149,6 @@ public final class UsbCable {
     "usb_cable set \(id) \(property.rawValue)=\(value)"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse key/value pairs
@@ -190,7 +186,6 @@ public final class UsbCable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -221,7 +216,6 @@ public final class UsbCable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   public let id: String

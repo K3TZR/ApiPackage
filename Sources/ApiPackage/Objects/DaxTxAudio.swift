@@ -20,7 +20,6 @@ import Foundation
 @MainActor
 @Observable
 public final class DaxTxAudio {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a DaxTxAudio with the supplied identifier and default state.
@@ -28,7 +27,6 @@ public final class DaxTxAudio {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Applies stream status to the API model.
@@ -68,7 +66,6 @@ public final class DaxTxAudio {
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse key/value pairs
@@ -96,7 +93,6 @@ public final class DaxTxAudio {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -113,7 +109,6 @@ public final class DaxTxAudio {
     }
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Public Properties
 
   public var id: UInt32
@@ -148,14 +143,12 @@ public final class DaxTxAudio {
     case type
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false
   private var _txSequenceNumber: UInt8 = 0
   private var _vita: Vita?
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /// Builds a `stream create type=dax_tx compression=` protocol command; it does not send it.

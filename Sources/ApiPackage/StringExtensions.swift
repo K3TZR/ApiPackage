@@ -233,7 +233,6 @@ public extension String {
   }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - URL Extensions
 
 extension URL {
@@ -242,7 +241,6 @@ extension URL {
   }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Version Extensions
 
 extension Version {
@@ -257,7 +255,6 @@ extension Version {
   public var isOldApi: Bool { isV1 || isV2 }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - View Extensions
 
 // extension View {
@@ -285,7 +282,6 @@ extension Version {
 //  }
 // }
 
-// ----------------------------------------------------------------------------
 // MARK: - Property Wrappers
 
 // @propertyWrapper

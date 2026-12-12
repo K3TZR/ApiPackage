@@ -79,7 +79,6 @@ public enum VitaType: String {
 /// implementation.
 @MainActor
 final public class StreamModel: StreamProcessor, ObservableObject {
-  // ----------------------------------------------------------------------------
   // MARK: - initialization
 
   /// Creates a stream router associated with an API model.
@@ -89,7 +88,6 @@ final public class StreamModel: StreamProcessor, ObservableObject {
     api = apiModel
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   // Statistics
@@ -143,7 +141,6 @@ final public class StreamModel: StreamProcessor, ObservableObject {
 
   private let api: ApiModel
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public methods
 
   /// Routes one decoded packet according to its VITA class code.
@@ -197,7 +194,6 @@ final public class StreamModel: StreamProcessor, ObservableObject {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: Public DAX Rx methods
 
 //  public func daxRxAudioStop(_ channel: Int) {
@@ -210,7 +206,6 @@ final public class StreamModel: StreamProcessor, ObservableObject {
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: Public Remote Audio methods
 
 //  public func remoteRxAudioStop()  {
@@ -231,7 +226,6 @@ final public class StreamModel: StreamProcessor, ObservableObject {
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Stream Status methods
 
   // Evaluate a Status message
@@ -266,7 +260,6 @@ final public class StreamModel: StreamProcessor, ObservableObject {
 //      remoteTxAudioStream?.parse( Array(properties.dropFirst(2)) )
 //    }
 //  }
-  // ----------------------------------------------------------------------------
   // MARK: - Private Stream Helper methods
 
   /*

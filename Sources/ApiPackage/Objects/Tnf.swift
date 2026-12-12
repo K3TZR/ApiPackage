@@ -16,7 +16,6 @@ import Foundation
 @MainActor
 @Observable
 public final class Tnf: Identifiable {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a Tnf with the supplied identifier and default state.
@@ -24,7 +23,6 @@ public final class Tnf: Identifiable {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Creates, updates, or removes the corresponding model collection entry.
@@ -69,7 +67,6 @@ public final class Tnf: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse Tnf properties
@@ -97,7 +94,6 @@ public final class Tnf: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -114,7 +110,6 @@ public final class Tnf: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Properties
 
   public let id: UInt32
@@ -139,12 +134,10 @@ public final class Tnf: Identifiable {
     case veryDeep = 3
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from the FlexApi source -----
@@ -172,14 +165,12 @@ public final class Tnf: Identifiable {
 
 // public final actor TnfActor {
 //  
-//  // ----------------------------------------------------------------------------
 //  // MARK: - Initialization
 //  
 //  public init(_ id: UInt32) {
 //    self.id = id
 //  }
 //  
-//  // ----------------------------------------------------------------------------
 //  // MARK: - Properties
 //  
 //  public let id: UInt32
@@ -213,7 +204,6 @@ public final class Tnf: Identifiable {
 //    }
 //  }
 //  
-//  // ----------------------------------------------------------------------------
 //  // MARK: - Private Methods
 //  
 //  /// Apply a single property value

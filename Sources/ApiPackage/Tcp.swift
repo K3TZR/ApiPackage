@@ -210,7 +210,6 @@ public final class Tcp: @unchecked Sendable {
   }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Public structs and enums
 
 /// Kinds of TCP connection status represented by ``TcpStatus``.

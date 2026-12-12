@@ -23,7 +23,6 @@ import Foundation
 /// All public operations and properties are isolated to the main actor.
 @MainActor
 public final class Udp: NSObject {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a UDP manager without opening a socket.
@@ -47,7 +46,6 @@ public final class Udp: NSObject {
     _delegate = delegate
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public methods
 
   /// Replaces the current binding and begins receiving packets.
@@ -200,7 +198,6 @@ public final class Udp: NSObject {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Properties
 
   /// Numeric IPv4 destination address used by subsequent sends.
@@ -233,7 +230,6 @@ public final class Udp: NSObject {
   private let kMaxBindAttempts = 20
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Stream definition extension
 
 extension Udp {
@@ -256,7 +252,6 @@ extension Udp {
   }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Public structs and enums
 
 /// The kind of UDP status event.

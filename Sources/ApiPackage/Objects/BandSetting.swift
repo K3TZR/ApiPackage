@@ -16,7 +16,6 @@ import Foundation
 @MainActor
 @Observable
 public final class BandSetting: Identifiable {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a BandSetting with the supplied identifier and default state.
@@ -24,7 +23,6 @@ public final class BandSetting: Identifiable {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Creates, updates, or removes the corresponding model collection entry.
@@ -69,7 +67,6 @@ public final class BandSetting: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse BandSetting key/value pairs
@@ -96,7 +93,6 @@ public final class BandSetting: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -121,7 +117,6 @@ public final class BandSetting: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Properties
 
   public let id: UInt32
@@ -160,12 +155,10 @@ public final class BandSetting: Identifiable {
     case name               = "band_name"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from the FlexApi source -----

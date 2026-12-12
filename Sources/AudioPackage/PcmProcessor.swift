@@ -24,7 +24,6 @@ import Foundation
 /// consumer, and lifecycle requirements.
 final public actor PcmProcessor {
 // final public class PcmProcessor {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates PCM buffers and a converter for the ring-buffer format.
@@ -60,7 +59,6 @@ final public actor PcmProcessor {
                                            to: AVAudioFormat(streamDescription: &self.ringBufferAsbd)!)!
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   // PCM, Float32, BigEndian, 2 channel, interleaved
@@ -89,7 +87,6 @@ final public actor PcmProcessor {
   /// Scale applied to each signed Int16 sample in reduced-bandwidth input.
   private let oneOverMax: Float = 1.0 / Float(Int16.max)
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public methods
 
   /// Processes one PCM payload and attempts to enqueue a fixed number of frames.

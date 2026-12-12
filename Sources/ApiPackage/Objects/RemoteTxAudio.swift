@@ -19,13 +19,11 @@ import Foundation
 @MainActor
 @Observable
 public final class RemoteTxAudio: Identifiable {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a RemoteTxAudio with the supplied identifier and default state.
   public init(_ id: UInt32) { self.id = id }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Applies stream status to the API model.
@@ -48,7 +46,6 @@ public final class RemoteTxAudio: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   ///  Parse  key/value pairs
@@ -79,7 +76,6 @@ public final class RemoteTxAudio: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -143,7 +139,6 @@ public final class RemoteTxAudio: Identifiable {
     _txSequenceNumber = (_txSequenceNumber + 1) % 16
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Public Properties
 
   public let id: UInt32
@@ -159,14 +154,12 @@ public final class RemoteTxAudio: Identifiable {
     case ip
   }
 
-  // ------------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false
   private var _txSequenceNumber = 0
   private var _vita: Vita?
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /// Builds a `stream create type=remote_audio_tx compression=` protocol command; it does not send it.

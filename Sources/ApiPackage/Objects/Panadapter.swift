@@ -15,7 +15,6 @@ import Foundation
 @MainActor
 @Observable
 public final class Panadapter: Identifiable {
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Creates a Panadapter with the supplied identifier and default state.
@@ -23,7 +22,6 @@ public final class Panadapter: Identifiable {
     self.id = id
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static status method
 
   /// Creates, updates, or removes the matching object in the API model.
@@ -85,7 +83,6 @@ public final class Panadapter: Identifiable {
 //    }
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public parse method
 
   /// Parse key/value pairs
@@ -120,7 +117,6 @@ public final class Panadapter: Identifiable {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -215,7 +211,6 @@ public final class Panadapter: Identifiable {
     freqOffset = offset
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Properties
 
   public let id: UInt32
@@ -328,7 +323,6 @@ public final class Panadapter: Identifiable {
     public var lineCount: CGFloat
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Properties
 
   private var _initialized = false
@@ -336,7 +330,6 @@ public final class Panadapter: Identifiable {
   private static let dbmMax: CGFloat = 20
   private static let dbmMin: CGFloat = -180
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public Static command methods
 
   /* ----- from the FlexApi source -----

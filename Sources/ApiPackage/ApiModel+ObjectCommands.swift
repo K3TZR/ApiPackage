@@ -1,7 +1,6 @@
 import Foundation
 
 extension ApiModel {
-  // ----------------------------------------------------------------------------
   // MARK: - Slice methods
 
   public func sliceAdd(
@@ -72,7 +71,6 @@ extension ApiModel {
     //    }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Transmit methods
 
   public func transmitSet(_ property: Transmit.Property, _ propertyValue: String) {
@@ -109,7 +107,6 @@ extension ApiModel {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private Send methods
 
   private func send(_ property: Slice.Property, _ value: String) {
@@ -123,7 +120,6 @@ extension ApiModel {
   //    apiModel.activeSlice = slice
   //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Tnf methods
 
   public func tnfAdd(at frequency: Hz, replyHandler: ReplyHandler? = nil) {
@@ -145,7 +141,6 @@ extension ApiModel {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - UsbCable methods
 
   public func usbCableSet(_ id: String, _ property: UsbCable.Property, _ value: String) {
@@ -153,7 +148,6 @@ extension ApiModel {
     //    sendTcp(UsbCable.set(id: id, property: property, value: value))
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Waterfall methods
 
   public func waterfallSet(_ id: UInt32, _ property: Waterfall.Property, _ value: String) {
@@ -161,7 +155,6 @@ extension ApiModel {
     //   sendTcp("display panafall set \(id.toHex()) \(property.rawValue)=\(value)")
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Xvtr methods
 
   public func xvtrAdd() {
@@ -174,7 +167,6 @@ extension ApiModel {
     sendTcp(Xvtr.set(id: id, property: property, value: value))
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: Stream methods
 
   public func streamRequest(

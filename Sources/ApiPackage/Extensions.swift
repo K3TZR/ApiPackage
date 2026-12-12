@@ -25,7 +25,6 @@ public struct IndexedKeyValue {
 public typealias KeyValuesArrayIndexed = [IndexedKeyValue]
 public typealias ValuesArray = [String]
 
-// ----------------------------------------------------------------------------
 // MARK: - Functions
 
 // struct TimedOutError: Error, Equatable {}
@@ -68,7 +67,6 @@ public func withTimeout<R: Sendable>(
   }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Array Extensions
 
 extension Swift.Array: Swift.RawRepresentable where Element: Codable {
@@ -91,7 +89,6 @@ extension Swift.Array: Swift.RawRepresentable where Element: Codable {
   }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Bool Extensions
 
 public extension Bool {
@@ -104,7 +101,6 @@ public extension Bool {
   var asYesNo: String { self ? "YES" : "NO" }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - CGFloat Extensions
 
 public extension CGFloat {
@@ -175,7 +171,6 @@ extension SwiftUI.Color: Swift.RawRepresentable {
   }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Dictionary Extensions
 
 // extension Dictionary: RawRepresentable where Key == String, Value == String {
@@ -198,7 +193,6 @@ extension SwiftUI.Color: Swift.RawRepresentable {
 //  }
 // }
 
-// ----------------------------------------------------------------------------
 // MARK: - FileManager Extensions
 
 extension FileManager {
@@ -221,7 +215,6 @@ extension FileManager {
   }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Float Extensions
 
 public extension Float {
@@ -231,7 +224,6 @@ public extension Float {
     }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Int Extensions
 
 public extension Int {
@@ -255,7 +247,6 @@ public extension Int {
   }
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - NSColor Extensions
 
 // public extension NSColor {
@@ -280,7 +271,6 @@ public extension Int {
 //  }
 // }
 
-// ----------------------------------------------------------------------------
 // MARK: - NumberFormatter Extensions
 
 extension NumberFormatter {
@@ -292,7 +282,6 @@ extension NumberFormatter {
   }()
 }
 //
-//// ----------------------------------------------------------------------------
 //// MARK: - URL Extension
 //
 // extension URL {
@@ -301,7 +290,6 @@ extension NumberFormatter {
 //    .appending(path: "appSettings.json")
 // }
 //
-//// ----------------------------------------------------------------------------
 //// MARK: - PersistenceKey Extension
 //
 // extension PersistenceKey
@@ -316,5 +304,4 @@ extension NumberFormatter {
 //  }
 // }
 
-// ----------------------------------------------------------------------------
 // MARK: - String Extensions
