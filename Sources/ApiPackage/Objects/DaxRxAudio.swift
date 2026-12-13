@@ -78,7 +78,8 @@ public final class DaxRxAudio {
   ///
   /// - Parameter properties: Stream property key/value pairs.
   public func parse(_ properties: KeyValuesArray) {
-    for property in properties {
+    // Stream routing already consumes the type field.
+    for property in properties where property.key != "type" {
       // check for unknown keys
       guard let token = Property(rawValue: property.key) else {
         // unknown, log it and ignore the Key
@@ -107,6 +108,44 @@ public final class DaxRxAudio {
     }
   }
 
+  /// The latest peak in dBFS, or nil when audio packets have stopped.
+  public var receiveLevel: Double? {
+    guard let levelSample, levelSample.time.duration(to: .now) < .milliseconds(250) else { return nil }
+    return levelSample.decibels
+  }
+
+  // The meter samples this state on its own display schedule.
+  @ObservationIgnored private var levelSample: (time: ContinuousClock.Instant, decibels: Double)?
+  @ObservationIgnored private var peak: Float = 0
+
+  func measureAudioLevel(_ payload: [UInt8], reducedBandwidth: Bool) {
+    let sampleSize = reducedBandwidth ? MemoryLayout<Int16>.size : MemoryLayout<Float>.size
+    guard payload.count >= sampleSize else { return }
+
+    let now = ContinuousClock.now
+    if let levelSample, levelSample.time.duration(to: now) >= .milliseconds(250) {
+      peak = 0
+    }
+
+    payload.withUnsafeBytes { bytes in
+      for offset in stride(from: 0, to: bytes.count - sampleSize + 1, by: sampleSize) {
+        let sample: Float
+        if reducedBandwidth {
+          let bits = UInt16(bigEndian: bytes.loadUnaligned(fromByteOffset: offset, as: UInt16.self))
+          sample = Float(Int16(bitPattern: bits)) / Float(Int16.max)
+        } else {
+          let bits = UInt32(bigEndian: bytes.loadUnaligned(fromByteOffset: offset, as: UInt32.self))
+          sample = Float(bitPattern: bits)
+        }
+        if sample.isFinite { peak = max(peak, abs(sample)) }
+      }
+    }
+
+    if let levelSample, levelSample.time.duration(to: now) < .milliseconds(50) { return }
+    levelSample = (now, 20 * log10(Double(min(max(peak, 0.001), 1))))
+    peak = 0
+  }
+
   // MARK: - Private Methods
 
   /// Apply a single property value
@@ -120,6 +159,10 @@ public final class DaxRxAudio {
     case .daxChannel:   daxChannel = value.iValue
     case .ip:           ip = value
     case .sliceLetter:  sliceLetter = value
+    case .gain, .rxGain:
+      if let gain = Int(value), (0...100).contains(gain) {
+        rxGain = gain
+      }
     }
   }
 
@@ -133,7 +176,7 @@ public final class DaxRxAudio {
   public var ip = ""
   public var sliceLetter = ""
   public var daxChannel = 0
-  /// Stored receive gain; this model's status parser does not update it.
+  /// Receive gain on the radio's 0–100 scale.
   public var rxGain = 0
 
   /// Status property names and their wire-protocol keys.
@@ -142,6 +185,8 @@ public final class DaxRxAudio {
     case daxChannel     = "dax_channel"
     case ip
     case sliceLetter    = "slice"
+    case gain
+    case rxGain         = "rx_gain"
 //    case type
   }
 

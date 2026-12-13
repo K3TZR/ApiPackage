@@ -177,8 +177,13 @@ final public class StreamModel: StreamProcessor, ObservableObject {
       // }
       // await daxRxAudioStreams[id: vita.streamId]?.streamProcessor(vita)
       onDaxRxAudioPayload?(vita.streamId, vita.payloadData)
+      let reducedBandwidth = vita.classCode == .daxAudioReducedBw
+      if let handle = api.connectionHandle,
+         let stream = api.daxRxAudios.first(where: { $0.id == vita.streamId && $0.clientHandle == handle }) {
+        stream.measureAudioLevel(vita.payloadData, reducedBandwidth: reducedBandwidth)
+      }
       if let playback = daxRxPlayback, playback.streamId == vita.streamId {
-        await playback.output.audioProcessor(vita.payloadData, false, reducedBandwidth: vita.classCode == .daxAudioReducedBw)
+        await playback.output.audioProcessor(vita.payloadData, false, reducedBandwidth: reducedBandwidth)
       }
 
     case .meter:

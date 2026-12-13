@@ -187,6 +187,16 @@ extension ApiModel {
     }
   }
 
+  public func daxRxGainSet(_ stream: DaxRxAudio, sliceId: UInt32, gain: Int) {
+    guard stream.clientHandle == connectionHandle,
+          daxRxAudios.contains(where: { $0 === stream }),
+          (0...100).contains(gain), stream.rxGain != gain else { return }
+
+    // The radio may omit a status echo for changes made by this client.
+    stream.rxGain = gain
+    sendTcp("audio stream \(stream.id.hex) slice \(sliceId) gain \(gain)")
+  }
+
   public func streamRemove(_ streamId: UInt32?) {
     if let streamId {
       sendTcp("stream remove \(streamId.hex)")
